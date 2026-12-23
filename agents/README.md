@@ -42,7 +42,7 @@ Mock mode runs the whole flow with recorded data: no cloud account, no
 credentials, no LLM key.
 
 ```bash
-cd stackit-migration-agents
+cd agents
 uv sync                                  # Python 3.12 + dependencies
 uv run migrate run --source aws --mock   # full flow; answer y at the two gates
 ```
@@ -201,7 +201,7 @@ make demo         # migrate run --source aws --mock
 Tests cover the read-only guard, mapping, Terraform rendering (fmt and
 validate), both approval gates, token checks, crash/resume, redaction, the
 `tools=[]` guard, and integration with real rclone and PostgreSQL where
-installed. CI: `.github/workflows/stackit-migration-agents.yml`.
+installed. CI: `.github/workflows/agents.yml` (repository root).
 
 ```
 src/migrate/            orchestrator, agents, state, LLM gateway, Terraform renderer, CLI

@@ -7,7 +7,7 @@ minute of machine time.
 ## Before the demo
 
 ```bash
-cd stackit-migration-agents
+cd agents
 uv sync
 uv run migrate run --source aws --mock --yes > /dev/null   # warm-up, checks everything works
 ```

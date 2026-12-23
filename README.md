@@ -37,6 +37,14 @@ Covered so far (milestones M1 to M7):
 
 Everything else in the state is listed in the gap report with the STACKIT counterpart, if one is known.
 
+## Migration agents (`agents/`)
+
+`agents/` holds **STACKIT Migration Agents**: a LangGraph multi-agent CLI that runs a whole migration around a
+translation step: discovery, Terraform plan behind a human approval gate, apply or pull request, data migration
+with verification and a cutover gate, and monitoring. It has its own README, tests and CI (`.github/workflows/agents.yml`).
+Today it still has its own, simpler AWS-to-STACKIT mapping; the plan is to make cloudshift its translation engine.
+See [`docs/merge-plan.md`](docs/merge-plan.md).
+
 ## Quick start (Windows PowerShell)
 
 ```powershell
