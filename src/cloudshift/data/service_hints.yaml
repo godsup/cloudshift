@@ -1,0 +1,361 @@
+# What to say about AWS resources the importer does not translate yet.
+#
+# First match wins, so put specific patterns before broad ones. `match` is an fnmatch glob.
+# `fit: planned` means STACKIT has a counterpart and a translator should be written for it.
+# STACKIT resource names come from the stackitcloud/stackit Terraform provider docs
+# (checked 2026-12, main branch). Treat the notes as a starting point and re-check them.
+
+hints:
+  # --- networking -----------------------------------------------------------------------
+  - match: aws_internet_gateway
+    fit: approximate
+    targets: [stackit_public_ip]
+    note: "No gateway resource. Internet reachability comes from a public IP on each network interface; those are generated for instances that had one."
+  - match: aws_nat_gateway
+    fit: unsupported
+    note: "No NAT gateway resource in the provider. Outbound-only internet for private subnets needs a design decision."
+  - match: aws_eip
+    fit: approximate
+    targets: [stackit_public_ip]
+    note: "Elastic IP is not attached to an instance in this state. Create a stackit_public_ip by hand if it is still needed."
+  - match: "aws_route_table*"
+    fit: planned
+    targets: [stackit_routing_table, stackit_routing_table_route]
+    note: "Routing tables are experimental in the provider (experiments = [\"routing-tables\"])."
+  - match: aws_route
+    fit: planned
+    targets: [stackit_routing_table_route]
+    note: "Routing tables are experimental in the provider."
+  - match: "aws_main_route_table_association"
+    fit: planned
+    targets: [stackit_routing_table]
+    note: "Routing tables are experimental in the provider."
+  - match: "aws_network_acl*"
+    fit: redesign
+    targets: [stackit_security_group]
+    note: "STACKIT security groups can be stateless (stateful = false), but one network interface cannot mix stateful and stateless groups. Rework NACL rules as part of the security group design."
+  - match: "aws_vpc_endpoint*"
+    fit: unsupported
+    note: "No PrivateLink equivalent seen in the provider."
+  - match: "aws_vpc_peering*"
+    fit: unsupported
+    note: "No VPC peering resource seen. Networks in one STACKIT network area may be routable; check the network design."
+  - match: "aws_ec2_transit_gateway*"
+    fit: unsupported
+    note: "No transit gateway resource seen."
+  - match: "aws_vpn_*"
+    fit: planned
+    targets: [stackit_vpn_gateway, stackit_vpn_connection]
+    note: "VPN resources exist in the provider; check their maturity."
+  - match: aws_customer_gateway
+    fit: planned
+    targets: [stackit_vpn_connection]
+    note: "VPN resources exist in the provider; check their maturity."
+
+  # --- compute and storage --------------------------------------------------------------
+  - match: aws_volume_attachment
+    fit: redesign
+    targets: [stackit_server_volume_attach]
+    note: "Its volume or instance is not in the state, so the attachment could not be generated. Attach the volume by hand."
+  - match: "aws_ami*"
+    fit: redesign
+    targets: [stackit_image]
+    note: "AWS images cannot be used on STACKIT. Rebuild the image or import a converted disk."
+  - match: "aws_ebs_snapshot*"
+    fit: redesign
+    targets: [stackit_volume]
+    note: "Snapshots do not move with the infrastructure code; plan a data migration."
+  - match: aws_autoscaling_group
+    fit: unsupported
+    note: "No VM auto scaling resource seen. SKE node pools have min/max; otherwise use fixed-size servers."
+  - match: aws_launch_template
+    fit: unsupported
+    note: "Launch templates only matter together with auto scaling, which has no counterpart."
+  - match: "aws_efs_*"
+    fit: planned
+    targets: [stackit_sfs_resource_pool, stackit_sfs_share]
+    note: "NFS file storage; verify protocol and performance features."
+  # EKS. Clusters and managed node groups are translated; the importer passes a specific key for what it declines.
+  - match: "aws_eks_cluster:outposts"
+    fit: unsupported
+    note: "No counterpart for a cluster whose control plane runs on AWS Outposts."
+  - match: "aws_eks_node_group:windows"
+    fit: unsupported
+    note: "No Windows node option was found in the provider (a node pool's os_name defaults to flatcar). Windows workloads need another design."
+  - match: "aws_eks_node_group"
+    fit: redesign
+    targets: [stackit_ske_cluster]
+    note: "A node pool lives inside stackit_ske_cluster, and its cluster is not in the state. Add the cluster to the state, or write the pool by hand."
+  - match: "aws_eks_fargate_profile"
+    fit: redesign
+    note: "No serverless pod option was found in the provider. Run these workloads on a node pool and size it for them."
+  - match: "aws_eks_addon:coredns"
+    fit: approximate
+    note: "A managed cluster brings its own DNS, networking and proxy components, so there is nothing to create. Check what runs in the new cluster before adding anything."
+  - match: "aws_eks_addon:kube-proxy"
+    fit: approximate
+    note: "A managed cluster brings its own DNS, networking and proxy components, so there is nothing to create. Check what runs in the new cluster before adding anything."
+  - match: "aws_eks_addon:vpc-cni"
+    fit: approximate
+    note: "A managed cluster brings its own DNS, networking and proxy components, so there is nothing to create. Check what runs in the new cluster before adding anything."
+  - match: "aws_eks_addon:aws-ebs-csi-driver"
+    fit: approximate
+    note: "Persistent volumes use STACKIT storage. Check the storage classes of the new cluster and update claims that name an AWS class. Volume data is not copied."
+  - match: "aws_eks_addon:aws-efs-csi-driver"
+    fit: redesign
+    note: "No shared file system service was found for clusters. Decide how workloads that mounted EFS share data now."
+  - match: "aws_eks_addon:amazon-cloudwatch-observability"
+    fit: approximate
+    targets: [stackit_observability_instance]
+    note: "SKE has an observability extension (extensions.observability) that needs an observability instance. It is not generated; create the instance and set it up deliberately."
+  - match: "aws_eks_addon:eks-pod-identity-agent"
+    fit: redesign
+    note: "Pods can no longer take AWS IAM roles. Workloads that call AWS services need other credentials."
+  - match: "aws_eks_addon*"          # also catches keys such as aws_eks_addon:vpc-cni that have no entry of their own
+    fit: approximate
+    note: "Add-ons are installed by hand or with Helm on a STACKIT cluster. Check whether this one is still needed and whether STACKIT provides its job already."
+  - match: "aws_eks_access_entry"
+    fit: redesign
+    note: "EKS maps AWS IAM principals to Kubernetes permissions. SKE gives out a kubeconfig (stackit_ske_kubeconfig makes a short-lived admin one) or uses an identity provider (access.idp; the docs list only the type 'stackit'). Write down who needs which permissions and recreate them as Kubernetes RBAC."
+  - match: "aws_eks_access_policy_association"
+    fit: redesign
+    note: "EKS access policies are AWS-managed bundles of Kubernetes permissions. Recreate what the principal needs as Kubernetes RBAC."
+  - match: "aws_eks_identity_provider_config"
+    fit: redesign
+    note: "The docs list only the type 'stackit' for access.idp, so an external OIDC provider cannot be configured here."
+  - match: "aws_eks_pod_identity_association"
+    fit: redesign
+    note: "Pods can no longer take AWS IAM roles. Workloads that call AWS services need other credentials."
+  - match: "aws_eks_*"
+    fit: redesign
+    targets: [stackit_ske_cluster]
+    note: "Not translated. Clusters and managed node groups are; Fargate, add-ons, access entries and identity providers are not."
+  - match: "kubernetes_*"
+    fit: approximate
+    note: "Kubernetes objects are not translated. Most manifests apply to any cluster (use the new cluster's kubeconfig), but check AWS-specific annotations (load balancers, storage classes, IAM roles for service accounts) and node selectors."
+  - match: "helm_release"
+    fit: approximate
+    note: "Charts are not translated. Install them on the new cluster and review the values that name AWS resources (load balancer annotations, storage classes, IAM roles, ECR images)."
+  - match: "aws_ecr_*"
+    fit: planned
+    targets: [stackit_containerregistry_artifactory]
+    note: "Check what the provider currently exposes for container registries."
+
+  # --- load balancing, DNS, CDN ---------------------------------------------------------
+  - match: "aws_lb:gateway"
+    fit: unsupported
+    note: "Gateway load balancers insert traffic appliances into the path; no counterpart seen."
+  - match: "aws_lb_target_group*"
+    fit: planned
+    targets: [stackit_loadbalancer, stackit_application_load_balancer]
+    note: "Belongs to a load balancer that is not translated."
+  - match: "aws_lb*"
+    fit: planned
+    targets: [stackit_loadbalancer, stackit_application_load_balancer]
+    note: "Network and application load balancers are translated; this is a piece of one that is not, or has no counterpart."
+  - match: "aws_alb*"
+    fit: planned
+    targets: [stackit_application_load_balancer]
+    note: "Older alias of the aws_lb resources; it was not translated for the reason given."
+  - match: "aws_elb*"
+    fit: planned
+    targets: [stackit_loadbalancer]
+    note: "Classic load balancer maps to the L4 load balancer."
+  # Route 53. The importer passes a more specific key for the records and zones it declines.
+  - match: "aws_route53_zone:private"
+    fit: redesign
+    note: "stackit_dns_zone has no VPC association and the provider reports its visibility as read-only, so there is no private zone to create. Names that must stay inside the network need another solution, for example a DNS server you run there."
+  - match: "aws_route53_record:policy"
+    fit: redesign
+    targets: [stackit_dns_record_set]
+    note: "A STACKIT record set holds one set of answers, so weighted, latency, failover, geolocation and similar routing cannot be written. Pick the answer you want and add it by hand, or split the traffic somewhere else. The application load balancer has no weighted forwarding either."
+  - match: "aws_route53_record:alias"
+    fit: redesign
+    targets: [stackit_dns_record_set]
+    note: "An alias to something that is not a translated load balancer has no counterpart. If the target moves too, create an ordinary record that points at its new address or name. If it stays on AWS, a CNAME to its public name works for names below the apex."
+  - match: "aws_route53_record:apex"
+    fit: approximate
+    note: "STACKIT creates the SOA and NS records of a zone itself. They are not copied. After the zone exists, change the delegation at your registrar to STACKIT's name servers."
+  - match: "aws_route53_record:acm-validation"
+    fit: approximate
+    note: "Only proves ownership to AWS Certificate Manager, which has no use on STACKIT. Keep it in the zone while the AWS certificate is still needed, then remove it."
+  - match: "aws_route53_record"
+    fit: redesign
+    targets: [stackit_dns_record_set]
+    note: "The record could not be placed in a zone that was translated. Add its zone to the state or create the record by hand."
+  - match: "aws_route53_health_check"
+    fit: redesign
+    note: "STACKIT DNS has no health checks, so DNS cannot take an unhealthy endpoint out of the answer. Monitor the endpoint with another tool, or let a load balancer do the checking."
+  - match: "aws_route53_zone"
+    fit: redesign
+    targets: [stackit_dns_zone]
+    note: "The zone was not translated for the reason given."
+  - match: "aws_route53_zone_association"
+    fit: redesign
+    note: "Private zones have no counterpart (see the aws_route53_zone entry with a private zone)."
+  - match: "aws_route53_resolver_*"
+    fit: unsupported
+    note: "No resolver endpoints or rules were found in the provider. Forwarding between your network and other DNS servers needs a design decision."
+  - match: "aws_route53_*"
+    fit: unsupported
+    note: "Not translated. The provider has only DNS zones and record sets; delegation sets, query logging, DNSSEC, traffic policies and similar features have no counterpart."
+  - match: "aws_cloudfront_*"
+    fit: planned
+    targets: [stackit_cdn_distribution]
+    note: "Approximate: edge behaviours differ."
+  - match: "aws_wafv2_web_acl:cloudfront"
+    fit: redesign
+    targets: [stackit_cdn_distribution]
+    note: "A CloudFront web ACL protects a content delivery distribution. The STACKIT WAF attaches to application load balancers only, so there is nothing to attach it to here. Its rules are not translated."
+  - match: "aws_wafv2_web_acl_association"
+    fit: redesign
+    targets: [stackit_alb_waf_configuration]
+    note: "The STACKIT WAF attaches only to application load balancers. AWS attached this web ACL to something else (an API gateway, a user pool, a GraphQL API), which has no counterpart here."
+  - match: "aws_wafv2_web_acl_logging_configuration"
+    fit: redesign
+    targets: []
+    note: "Request logging of a web ACL is not translated: STACKIT custom rules can log their own hits, and there is no log destination setting."
+  - match: "aws_wafv2_ip_set"
+    fit: redesign
+    targets: [stackit_alb_waf_custom_rule_group]
+    note: "IP sets are folded into the rules that use them. No rule that was translated uses this one, so nothing was generated; the rule that used it may be in the web ACL's row as not translated."
+  - match: "aws_wafv2_*"
+    fit: redesign
+    targets: [stackit_alb_waf_configuration, stackit_alb_waf_managed_rule_set, stackit_alb_waf_custom_rule_group]
+    note: "Not read. STACKIT has a WAF for application load balancers, with one managed rule set (OWASP Core Rule Set) and custom rules. Rules that use this resource (rule groups, regex pattern sets) are not translated: rebuild them there."
+
+  # --- data services --------------------------------------------------------------------
+  - match: "aws_db_instance:mysql"
+    fit: redesign
+    targets: [stackit_mariadb_instance]
+    note: "No managed MySQL in the provider; MariaDB is the nearest option but is not fully compatible. Needs a decision."
+  - match: "aws_db_instance:mariadb"
+    fit: planned
+    targets: [stackit_mariadb_instance]
+    note: "MariaDB maps to mariadb_instance; the translator is not written yet."
+  - match: "aws_db_instance:sqlserver"
+    fit: planned
+    targets: [stackit_sqlserverflex_instance]
+    note: "SQL Server maps to sqlserverflex_instance; the translator is not written yet. Licensing differs."
+  - match: "aws_db_instance:oracle"
+    fit: unsupported
+    note: "No managed Oracle database seen."
+  - match: "aws_db_instance:aurora"
+    fit: redesign
+    targets: [stackit_postgresflex_instance]
+    note: "Aurora has no counterpart; PostgreSQL-compatible Aurora can move to PostgreSQL Flex with a data migration."
+  - match: aws_db_instance
+    fit: redesign
+    note: "Database engine not recognised; check it by hand."
+  - match: aws_db_subnet_group
+    fit: approximate
+    note: "No counterpart needed: STACKIT PostgreSQL is reached through an access list, not a subnet group."
+  - match: aws_db_parameter_group
+    fit: redesign
+    note: "PostgreSQL settings are not translated. Review any non-default parameters."
+  - match: "aws_rds_*"
+    fit: redesign
+    targets: [stackit_postgresflex_instance]
+    note: "Aurora clusters are approximate at best; there is no Aurora-style cluster."
+  - match: "aws_db_*"
+    fit: planned
+    targets: [stackit_postgresflex_instance]
+    note: "Fold into the instance settings."
+  - match: "aws_elasticache_*"
+    fit: planned
+    targets: [stackit_redis_instance, stackit_valkey_instance]
+    note: "Redis and Valkey only; Memcached has no counterpart."
+  - match: "aws_opensearch*"
+    fit: planned
+    targets: [stackit_opensearch_instance]
+    note: "Check version compatibility."
+  - match: aws_elasticsearch_domain
+    fit: planned
+    targets: [stackit_opensearch_instance]
+    note: "Check version compatibility."
+  - match: aws_mq_broker
+    fit: planned
+    targets: [stackit_rabbitmq_instance]
+    note: "RabbitMQ brokers only; ActiveMQ has no counterpart."
+  - match: "aws_s3_*"
+    fit: redesign
+    targets: [stackit_objectstorage_bucket]
+    note: "Buckets translate, but this S3 feature (access points, inventory, ...) has no counterpart seen in the provider."
+  - match: "aws_dynamodb_*"
+    fit: unsupported
+    note: "No key-value or DynamoDB-compatible service. MongoDB Flex is the nearest managed option and needs application changes."
+  - match: "aws_msk_*"
+    fit: unsupported
+    note: "No managed Kafka seen in the provider."
+  - match: "aws_kinesis*"
+    fit: unsupported
+    note: "No managed streaming service seen."
+  - match: "aws_sqs_*"
+    fit: redesign
+    targets: [stackit_rabbitmq_instance]
+    note: "Queue semantics differ; the application must move to AMQP or another queue."
+  - match: "aws_sns_*"
+    fit: redesign
+    targets: [stackit_rabbitmq_instance]
+    note: "Pub/sub semantics differ; the application must change."
+  - match: "aws_redshift_*"
+    fit: unsupported
+    note: "No managed data warehouse equivalent confirmed."
+  - match: "aws_athena_*"
+    fit: unsupported
+    note: "No equivalent confirmed (Dremio is the closest thing in the provider)."
+  - match: "aws_glue_*"
+    fit: unsupported
+    note: "No equivalent confirmed."
+
+  # --- identity, security, observability ------------------------------------------------
+  - match: "aws_iam_openid_connect_provider"
+    fit: redesign
+    note: "This lets pods take AWS IAM roles (IAM roles for service accounts). Nothing like it exists here; workloads that call AWS services need other credentials."
+  - match: "aws_iam_*"
+    fit: redesign
+    targets: [stackit_service_account, stackit_authorization_project_role_assignment]
+    note: "AWS JSON policies do not translate. Write down who and what needs access, then model it with STACKIT roles and service accounts (the IAM resources are experimental)."
+  - match: "aws_cognito_*"
+    fit: unsupported
+    note: "No user directory or sign-in service seen."
+  - match: "aws_kms_*"
+    fit: planned
+    targets: [stackit_kms_keyring, stackit_kms_key]
+    note: "Key ids and key material do not move; re-encryption is a data migration task."
+  - match: "aws_secretsmanager_*"
+    fit: planned
+    targets: [stackit_secretsmanager_instance]
+    note: "Secret values must be moved by hand; they are never exported."
+  - match: "aws_cloudwatch_*"
+    fit: planned
+    targets: [stackit_observability_instance, stackit_logs_instance]
+    note: "Approximate: metrics and alerting models differ."
+  - match: "aws_acm_*"
+    fit: planned
+    targets: [stackit_alb_certificate]
+    note: "ACM never exports private keys, so certificates must be re-issued or imported. Only certificates used by a translated application load balancer are generated."
+
+  # --- serverless and AI ----------------------------------------------------------------
+  - match: "aws_lambda_*"
+    fit: unsupported
+    note: "No functions service seen. Repackage as a container (for example on SKE)."
+  - match: "aws_sfn_*"
+    fit: unsupported
+    note: "No workflow orchestration service seen."
+  - match: "aws_api_gateway*"
+    fit: unsupported
+    note: "No API gateway service seen."
+  - match: "aws_apigatewayv2_*"
+    fit: unsupported
+    note: "No API gateway service seen."
+  - match: "aws_sagemaker_*"
+    fit: unsupported
+    note: "No equivalent ML platform confirmed (model serving resources exist; check scope)."
+  - match: "aws_bedrock*"
+    fit: unsupported
+    note: "Model catalogs differ. STACKIT has model serving resources; check which models are offered."
+
+default:
+  fit: unsupported
+  note: "Not in the mapping table. This may only mean the table is incomplete: check by hand."

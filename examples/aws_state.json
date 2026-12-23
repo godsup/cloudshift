@@ -1,0 +1,3302 @@
+{
+  "format_version": "1.0",
+  "terraform_version": "1.9.5",
+  "values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_vpc.main",
+          "mode": "managed",
+          "type": "aws_vpc",
+          "name": "main",
+          "values": {
+            "id": "vpc-0a1b2c",
+            "cidr_block": "10.0.0.0/16",
+            "tags": {
+              "Name": "main-vpc",
+              "env": "prod",
+              "aws:cloudformation:stack-name": "legacy"
+            }
+          }
+        },
+        {
+          "address": "aws_subnet.public_a",
+          "mode": "managed",
+          "type": "aws_subnet",
+          "name": "public_a",
+          "values": {
+            "id": "subnet-pub-a",
+            "vpc_id": "vpc-0a1b2c",
+            "cidr_block": "10.0.1.0/24",
+            "availability_zone": "eu-central-1a",
+            "map_public_ip_on_launch": true,
+            "tags": {
+              "Name": "public-a"
+            }
+          }
+        },
+        {
+          "address": "aws_subnet.private_b",
+          "mode": "managed",
+          "type": "aws_subnet",
+          "name": "private_b",
+          "values": {
+            "id": "subnet-priv-b",
+            "vpc_id": "vpc-0a1b2c",
+            "cidr_block": "10.0.2.0/24",
+            "availability_zone": "eu-central-1b",
+            "map_public_ip_on_launch": false,
+            "tags": {
+              "Name": "private-b"
+            }
+          }
+        },
+        {
+          "address": "aws_internet_gateway.main",
+          "mode": "managed",
+          "type": "aws_internet_gateway",
+          "name": "main",
+          "values": {
+            "id": "igw-01",
+            "vpc_id": "vpc-0a1b2c"
+          }
+        },
+        {
+          "address": "aws_nat_gateway.main",
+          "mode": "managed",
+          "type": "aws_nat_gateway",
+          "name": "main",
+          "values": {
+            "id": "nat-01",
+            "subnet_id": "subnet-pub-a"
+          }
+        },
+        {
+          "address": "aws_route_table.public",
+          "mode": "managed",
+          "type": "aws_route_table",
+          "name": "public",
+          "values": {
+            "id": "rtb-01",
+            "vpc_id": "vpc-0a1b2c"
+          }
+        },
+        {
+          "address": "aws_security_group.web",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "web",
+          "values": {
+            "id": "sg-web",
+            "name": "web-sg",
+            "description": "Web tier",
+            "vpc_id": "vpc-0a1b2c",
+            "ingress": [
+              {
+                "description": "https",
+                "protocol": "tcp",
+                "from_port": 443,
+                "to_port": 443,
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "ipv6_cidr_blocks": [
+                  "::/0"
+                ],
+                "prefix_list_ids": [],
+                "security_groups": [],
+                "self": false
+              },
+              {
+                "description": "http",
+                "protocol": "tcp",
+                "from_port": 80,
+                "to_port": 80,
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": [],
+                "self": false
+              },
+              {
+                "description": "ssh from inside",
+                "protocol": "tcp",
+                "from_port": 22,
+                "to_port": 22,
+                "cidr_blocks": [
+                  "10.0.0.0/16"
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": [],
+                "self": false
+              }
+            ],
+            "egress": [
+              {
+                "description": "",
+                "protocol": "-1",
+                "from_port": 0,
+                "to_port": 0,
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": [],
+                "self": false
+              }
+            ],
+            "tags": {
+              "Name": "web-sg"
+            }
+          }
+        },
+        {
+          "address": "aws_security_group.db",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "db",
+          "values": {
+            "id": "sg-db",
+            "name": "db-sg",
+            "description": "Database access",
+            "vpc_id": "vpc-0a1b2c",
+            "ingress": [
+              {
+                "description": "postgres from web tier",
+                "protocol": "tcp",
+                "from_port": 5432,
+                "to_port": 5432,
+                "cidr_blocks": [],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": [
+                  "sg-web"
+                ],
+                "self": false
+              }
+            ],
+            "egress": [],
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_security_group_rule.db_ping",
+          "mode": "managed",
+          "type": "aws_security_group_rule",
+          "name": "db_ping",
+          "values": {
+            "id": "sgrule-1",
+            "security_group_id": "sg-db",
+            "type": "ingress",
+            "protocol": "icmp",
+            "from_port": 8,
+            "to_port": 0,
+            "cidr_blocks": [
+              "10.0.0.0/16"
+            ],
+            "ipv6_cidr_blocks": [],
+            "prefix_list_ids": [],
+            "description": "ping from VPC"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_egress_rule.db_out",
+          "mode": "managed",
+          "type": "aws_vpc_security_group_egress_rule",
+          "name": "db_out",
+          "values": {
+            "id": "sgr-2",
+            "security_group_id": "sg-db",
+            "ip_protocol": "-1",
+            "cidr_ipv4": "0.0.0.0/0",
+            "description": "all out"
+          }
+        },
+        {
+          "address": "aws_key_pair.deploy",
+          "mode": "managed",
+          "type": "aws_key_pair",
+          "name": "deploy",
+          "values": {
+            "id": "deploy-key",
+            "key_name": "deploy-key",
+            "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleExample deploy@example"
+          }
+        },
+        {
+          "address": "aws_instance.web",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "web",
+          "values": {
+            "id": "i-web",
+            "ami": "ami-0abcd1234",
+            "instance_type": "t3.medium",
+            "subnet_id": "subnet-pub-a",
+            "vpc_security_group_ids": [
+              "sg-web"
+            ],
+            "key_name": "deploy-key",
+            "availability_zone": "eu-central-1a",
+            "associate_public_ip_address": true,
+            "public_ip": "3.120.1.1",
+            "root_block_device": [
+              {
+                "volume_size": 30,
+                "volume_type": "gp3"
+              }
+            ],
+            "user_data": "#!/bin/bash\nyum install -y nginx\nsystemctl enable --now nginx\necho 'price is ${price}' > /var/www/price.txt\n",
+            "tags": {
+              "Name": "web-1",
+              "team": "Platform Team"
+            },
+            "ebs_block_device": [
+              {
+                "device_name": "/dev/sdg",
+                "volume_id": "vol-data",
+                "volume_size": 200,
+                "volume_type": "gp3"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_instance.app",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "app",
+          "values": {
+            "id": "i-app",
+            "ami": "ami-0abcd1234",
+            "instance_type": "m5.large",
+            "subnet_id": "subnet-priv-b",
+            "vpc_security_group_ids": [
+              "sg-web",
+              "sg-default-unknown"
+            ],
+            "key_name": "deploy-key",
+            "availability_zone": "eu-central-1b",
+            "associate_public_ip_address": false,
+            "iam_instance_profile": "app-profile",
+            "root_block_device": [
+              {
+                "volume_size": 20,
+                "volume_type": "gp2"
+              }
+            ],
+            "ebs_block_device": [
+              {
+                "device_name": "/dev/sdf",
+                "volume_size": 100,
+                "volume_type": "gp3"
+              }
+            ],
+            "tags": {
+              "Name": "app-1"
+            }
+          }
+        },
+        {
+          "address": "aws_instance.gpu",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "gpu",
+          "values": {
+            "id": "i-gpu",
+            "ami": "ami-0gpu",
+            "instance_type": "p3.2xlarge",
+            "subnet_id": "subnet-priv-b",
+            "vpc_security_group_ids": [
+              "sg-web"
+            ],
+            "availability_zone": "eu-central-1b",
+            "root_block_device": [
+              {
+                "volume_size": 200,
+                "volume_type": "gp3"
+              }
+            ],
+            "tags": {
+              "Name": "gpu-1"
+            }
+          }
+        },
+        {
+          "address": "aws_eip.web",
+          "mode": "managed",
+          "type": "aws_eip",
+          "name": "web",
+          "values": {
+            "id": "eipalloc-1",
+            "instance": "i-web",
+            "public_ip": "3.120.1.1",
+            "domain": "vpc"
+          }
+        },
+        {
+          "address": "aws_lambda_function.resizer",
+          "mode": "managed",
+          "type": "aws_lambda_function",
+          "name": "resizer",
+          "values": {
+            "id": "resizer",
+            "runtime": "python3.12",
+            "handler": "app.handler"
+          }
+        },
+        {
+          "address": "aws_iam_role.app",
+          "mode": "managed",
+          "type": "aws_iam_role",
+          "name": "app",
+          "values": {
+            "id": "app-role",
+            "name": "app-role"
+          }
+        },
+        {
+          "address": "data.aws_ami.al2",
+          "mode": "data",
+          "type": "aws_ami",
+          "name": "al2",
+          "values": {
+            "id": "ami-0abcd1234"
+          }
+        },
+        {
+          "address": "aws_ebs_volume.data",
+          "mode": "managed",
+          "type": "aws_ebs_volume",
+          "name": "data",
+          "values": {
+            "id": "vol-data",
+            "availability_zone": "eu-central-1a",
+            "size": 200,
+            "type": "gp3",
+            "iops": 3000,
+            "encrypted": true,
+            "tags": {
+              "Name": "web-data"
+            }
+          }
+        },
+        {
+          "address": "aws_volume_attachment.data",
+          "mode": "managed",
+          "type": "aws_volume_attachment",
+          "name": "data",
+          "values": {
+            "id": "vai-1",
+            "device_name": "/dev/sdg",
+            "instance_id": "i-web",
+            "volume_id": "vol-data"
+          }
+        },
+        {
+          "address": "aws_ebs_volume.restore",
+          "mode": "managed",
+          "type": "aws_ebs_volume",
+          "name": "restore",
+          "values": {
+            "id": "vol-restore",
+            "availability_zone": "eu-central-1b",
+            "size": 50,
+            "type": "gp2",
+            "snapshot_id": "snap-0123",
+            "encrypted": false,
+            "tags": {
+              "Name": "restored"
+            }
+          }
+        },
+        {
+          "address": "aws_s3_bucket.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "assets",
+          "values": {
+            "id": "acme-assets",
+            "bucket": "acme-assets",
+            "object_lock_enabled": false,
+            "tags": {
+              "Name": "assets",
+              "owner": "web"
+            }
+          }
+        },
+        {
+          "address": "aws_s3_bucket_versioning.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket_versioning",
+          "name": "assets",
+          "values": {
+            "id": "acme-assets",
+            "bucket": "acme-assets",
+            "versioning_configuration": [
+              {
+                "status": "Enabled",
+                "mfa_delete": "Disabled"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_s3_bucket_lifecycle_configuration.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket_lifecycle_configuration",
+          "name": "assets",
+          "values": {
+            "id": "acme-assets",
+            "bucket": "acme-assets",
+            "rule": [
+              {
+                "id": "expire-tmp",
+                "status": "Enabled"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_s3_bucket_policy.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket_policy",
+          "name": "assets",
+          "values": {
+            "id": "acme-assets",
+            "bucket": "acme-assets",
+            "policy": "{\"Version\":\"2012-10-17\"}"
+          }
+        },
+        {
+          "address": "aws_s3_bucket_public_access_block.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket_public_access_block",
+          "name": "assets",
+          "values": {
+            "id": "acme-assets",
+            "bucket": "acme-assets",
+            "block_public_acls": true,
+            "block_public_policy": true,
+            "ignore_public_acls": true,
+            "restrict_public_buckets": true
+          }
+        },
+        {
+          "address": "aws_s3_bucket_server_side_encryption_configuration.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket_server_side_encryption_configuration",
+          "name": "assets",
+          "values": {
+            "id": "acme-assets",
+            "bucket": "acme-assets",
+            "rule": [
+              {
+                "apply_server_side_encryption_by_default": [
+                  {
+                    "sse_algorithm": "aws:kms",
+                    "kms_master_key_id": "key-1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_s3_object.index",
+          "mode": "managed",
+          "type": "aws_s3_object",
+          "name": "index",
+          "values": {
+            "id": "index.html",
+            "bucket": "acme-assets",
+            "key": "index.html"
+          }
+        },
+        {
+          "address": "aws_s3_object.logo",
+          "mode": "managed",
+          "type": "aws_s3_object",
+          "name": "logo",
+          "values": {
+            "id": "logo.png",
+            "bucket": "acme-assets",
+            "key": "logo.png"
+          }
+        },
+        {
+          "address": "aws_s3_bucket.audit",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "audit",
+          "values": {
+            "id": "acme-audit",
+            "bucket": "acme-audit",
+            "object_lock_enabled": true,
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_lb.front",
+          "mode": "managed",
+          "type": "aws_lb",
+          "name": "front",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/net/front/abc",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/net/front/abc",
+            "name": "front",
+            "load_balancer_type": "network",
+            "internal": false,
+            "subnets": [
+              "subnet-pub-a"
+            ],
+            "subnet_mapping": [
+              {
+                "subnet_id": "subnet-pub-a",
+                "allocation_id": "eipalloc-77"
+              }
+            ],
+            "tags": {
+              "Name": "front"
+            },
+            "dns_name": "front-abc123.elb.eu-central-1.amazonaws.com",
+            "zone_id": "Z215JYRZR1TBD5"
+          }
+        },
+        {
+          "address": "aws_lb_target_group.web",
+          "mode": "managed",
+          "type": "aws_lb_target_group",
+          "name": "web",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web-tg/abc",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web-tg/abc",
+            "name": "web-tg",
+            "port": 8080,
+            "protocol": "TCP",
+            "target_type": "instance",
+            "vpc_id": "vpc-0a1b2c",
+            "health_check": [
+              {
+                "enabled": true,
+                "protocol": "HTTP",
+                "port": "traffic-port",
+                "path": "/health",
+                "matcher": "200-399",
+                "interval": 10,
+                "timeout": 5,
+                "healthy_threshold": 3,
+                "unhealthy_threshold": 3
+              }
+            ],
+            "stickiness": [
+              {
+                "enabled": true,
+                "type": "source_ip"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_listener.https",
+          "mode": "managed",
+          "type": "aws_lb_listener",
+          "name": "https",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/net/front/abc/l1",
+            "load_balancer_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/net/front/abc",
+            "port": 443,
+            "protocol": "TLS",
+            "default_action": [
+              {
+                "type": "forward",
+                "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web-tg/abc"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_listener.http",
+          "mode": "managed",
+          "type": "aws_lb_listener",
+          "name": "http",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/net/front/abc/l2",
+            "load_balancer_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/net/front/abc",
+            "port": 80,
+            "protocol": "TCP",
+            "default_action": [
+              {
+                "type": "forward",
+                "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web-tg/abc"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_target_group_attachment.web",
+          "mode": "managed",
+          "type": "aws_lb_target_group_attachment",
+          "name": "web",
+          "values": {
+            "id": "tga-1",
+            "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web-tg/abc",
+            "target_id": "i-web",
+            "port": 8080
+          }
+        },
+        {
+          "address": "aws_lb_target_group_attachment.app",
+          "mode": "managed",
+          "type": "aws_lb_target_group_attachment",
+          "name": "app",
+          "values": {
+            "id": "tga-2",
+            "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web-tg/abc",
+            "target_id": "i-app",
+            "port": 8080
+          }
+        },
+        {
+          "address": "aws_db_instance.main",
+          "mode": "managed",
+          "type": "aws_db_instance",
+          "name": "main",
+          "values": {
+            "id": "db-ABCDEF",
+            "identifier": "main-db",
+            "engine": "postgres",
+            "engine_version": "15.4",
+            "instance_class": "db.m5.large",
+            "allocated_storage": 100,
+            "storage_type": "gp3",
+            "storage_encrypted": true,
+            "multi_az": true,
+            "backup_retention_period": 7,
+            "backup_window": "03:30-04:30",
+            "port": 5432,
+            "username": "appadmin",
+            "db_name": "appdb",
+            "password": "NEVER-READ-THIS",
+            "vpc_security_group_ids": [
+              "sg-db"
+            ],
+            "publicly_accessible": false,
+            "parameter_group_name": "default.postgres15",
+            "db_subnet_group_name": "main"
+          }
+        },
+        {
+          "address": "aws_db_instance.legacy",
+          "mode": "managed",
+          "type": "aws_db_instance",
+          "name": "legacy",
+          "values": {
+            "id": "db-LEGACY",
+            "identifier": "legacy-db",
+            "engine": "mysql",
+            "engine_version": "8.0",
+            "instance_class": "db.t3.medium",
+            "allocated_storage": 20
+          }
+        },
+        {
+          "address": "aws_db_subnet_group.main",
+          "mode": "managed",
+          "type": "aws_db_subnet_group",
+          "name": "main",
+          "values": {
+            "id": "main",
+            "name": "main",
+            "subnet_ids": [
+              "subnet-priv-b"
+            ]
+          }
+        },
+        {
+          "address": "aws_security_group.alb",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "alb",
+          "values": {
+            "id": "sg-alb",
+            "name": "alb",
+            "description": "site load balancer",
+            "vpc_id": "vpc-0a1b2c",
+            "ingress": [
+              {
+                "protocol": "tcp",
+                "from_port": 443,
+                "to_port": 443,
+                "cidr_blocks": [
+                  "203.0.113.0/24",
+                  "198.51.100.7/32"
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": [],
+                "self": false,
+                "description": "offices"
+              },
+              {
+                "protocol": "tcp",
+                "from_port": 80,
+                "to_port": 80,
+                "cidr_blocks": [
+                  "203.0.113.0/24"
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": [],
+                "self": false,
+                "description": "offices"
+              }
+            ],
+            "egress": [
+              {
+                "protocol": "-1",
+                "from_port": 0,
+                "to_port": 0,
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": [],
+                "self": false,
+                "description": ""
+              }
+            ],
+            "tags": {
+              "Name": "alb"
+            }
+          }
+        },
+        {
+          "address": "aws_lb.site",
+          "mode": "managed",
+          "type": "aws_lb",
+          "name": "site",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def",
+            "name": "site",
+            "load_balancer_type": "application",
+            "internal": false,
+            "subnets": [
+              "subnet-pub-a",
+              "subnet-priv-b"
+            ],
+            "security_groups": [
+              "sg-alb"
+            ],
+            "idle_timeout": 120,
+            "access_logs": [
+              {
+                "bucket": "acme-logs",
+                "enabled": true,
+                "prefix": "alb"
+              }
+            ],
+            "enable_deletion_protection": true,
+            "ip_address_type": "ipv4",
+            "tags": {
+              "Name": "site",
+              "team": "web"
+            },
+            "dns_name": "site-1234567890.eu-central-1.elb.amazonaws.com",
+            "zone_id": "Z215JYRZR1TBD5"
+          }
+        },
+        {
+          "address": "aws_lb_target_group.site",
+          "mode": "managed",
+          "type": "aws_lb_target_group",
+          "name": "site",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/site-tg/def",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/site-tg/def",
+            "name": "site-tg",
+            "port": 80,
+            "protocol": "HTTP",
+            "protocol_version": "HTTP1",
+            "target_type": "instance",
+            "vpc_id": "vpc-0a1b2c",
+            "load_balancing_algorithm_type": "round_robin",
+            "slow_start": 0,
+            "health_check": [
+              {
+                "enabled": true,
+                "protocol": "HTTP",
+                "port": "traffic-port",
+                "path": "/healthz",
+                "matcher": "200",
+                "interval": 15,
+                "timeout": 5,
+                "healthy_threshold": 3,
+                "unhealthy_threshold": 3
+              }
+            ],
+            "stickiness": [
+              {
+                "enabled": true,
+                "type": "lb_cookie",
+                "cookie_duration": 3600,
+                "cookie_name": ""
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_target_group.api",
+          "mode": "managed",
+          "type": "aws_lb_target_group",
+          "name": "api",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/api-tg/def",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/api-tg/def",
+            "name": "api-tg",
+            "port": 8443,
+            "protocol": "HTTPS",
+            "protocol_version": "HTTP2",
+            "target_type": "instance",
+            "vpc_id": "vpc-0a1b2c",
+            "load_balancing_algorithm_type": "least_outstanding_requests",
+            "health_check": [
+              {
+                "enabled": true,
+                "protocol": "HTTPS",
+                "port": "traffic-port",
+                "path": "/status",
+                "matcher": "200,204",
+                "interval": 30,
+                "timeout": 5,
+                "healthy_threshold": 5,
+                "unhealthy_threshold": 2
+              }
+            ],
+            "stickiness": [
+              {
+                "enabled": false,
+                "type": "lb_cookie",
+                "cookie_duration": 86400
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_target_group_attachment.site_web",
+          "mode": "managed",
+          "type": "aws_lb_target_group_attachment",
+          "name": "site_web",
+          "values": {
+            "id": "tga-3",
+            "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/site-tg/def",
+            "target_id": "i-web",
+            "port": 80
+          }
+        },
+        {
+          "address": "aws_lb_target_group_attachment.api_app",
+          "mode": "managed",
+          "type": "aws_lb_target_group_attachment",
+          "name": "api_app",
+          "values": {
+            "id": "tga-4",
+            "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/api-tg/def",
+            "target_id": "i-app",
+            "port": 8443
+          }
+        },
+        {
+          "address": "aws_lb_listener.site_https",
+          "mode": "managed",
+          "type": "aws_lb_listener",
+          "name": "site_https",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1",
+            "load_balancer_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def",
+            "port": 443,
+            "protocol": "HTTPS",
+            "ssl_policy": "ELBSecurityPolicy-TLS13-1-2-2021-06",
+            "certificate_arn": "arn:aws:acm:eu-central-1:123456789012:certificate/aaaa-1111",
+            "default_action": [
+              {
+                "type": "forward",
+                "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/site-tg/def"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_listener.site_http",
+          "mode": "managed",
+          "type": "aws_lb_listener",
+          "name": "site_http",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l2",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l2",
+            "load_balancer_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def",
+            "port": 80,
+            "protocol": "HTTP",
+            "default_action": [
+              {
+                "type": "redirect",
+                "redirect": [
+                  {
+                    "port": "443",
+                    "protocol": "HTTPS",
+                    "status_code": "HTTP_301",
+                    "host": "#{host}",
+                    "path": "/#{path}",
+                    "query": "#{query}"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_listener_rule.api",
+          "mode": "managed",
+          "type": "aws_lb_listener_rule",
+          "name": "api",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r1",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r1",
+            "listener_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1",
+            "priority": 10,
+            "action": [
+              {
+                "type": "forward",
+                "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/api-tg/def"
+              }
+            ],
+            "condition": [
+              {
+                "host_header": [
+                  {
+                    "values": [
+                      "api.example.com"
+                    ]
+                  }
+                ]
+              },
+              {
+                "path_pattern": [
+                  {
+                    "values": [
+                      "/v1/*"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_listener_rule.canary",
+          "mode": "managed",
+          "type": "aws_lb_listener_rule",
+          "name": "canary",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r2",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r2",
+            "listener_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1",
+            "priority": 20,
+            "action": [
+              {
+                "type": "forward",
+                "forward": [
+                  {
+                    "target_group": [
+                      {
+                        "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/site-tg/def",
+                        "weight": 90
+                      },
+                      {
+                        "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/api-tg/def",
+                        "weight": 10
+                      }
+                    ],
+                    "stickiness": []
+                  }
+                ]
+              }
+            ],
+            "condition": [
+              {
+                "http_header": [
+                  {
+                    "http_header_name": "X-Canary",
+                    "values": [
+                      "1",
+                      "true"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_listener_rule.admin",
+          "mode": "managed",
+          "type": "aws_lb_listener_rule",
+          "name": "admin",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r3",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r3",
+            "listener_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1",
+            "priority": 30,
+            "action": [
+              {
+                "type": "authenticate-oidc",
+                "order": 1,
+                "authenticate_oidc": [
+                  {
+                    "issuer": "https://idp.example.com"
+                  }
+                ]
+              },
+              {
+                "type": "forward",
+                "order": 2,
+                "target_group_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/site-tg/def"
+              }
+            ],
+            "condition": [
+              {
+                "path_pattern": [
+                  {
+                    "values": [
+                      "/admin/*"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_lb_listener_rule.maintenance",
+          "mode": "managed",
+          "type": "aws_lb_listener_rule",
+          "name": "maintenance",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r4",
+            "arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r4",
+            "listener_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1",
+            "priority": 40,
+            "action": [
+              {
+                "type": "fixed-response",
+                "fixed_response": [
+                  {
+                    "content_type": "text/plain",
+                    "message_body": "down",
+                    "status_code": "503"
+                  }
+                ]
+              }
+            ],
+            "condition": [
+              {
+                "path_pattern": [
+                  {
+                    "values": [
+                      "/maintenance"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_acm_certificate.site",
+          "mode": "managed",
+          "type": "aws_acm_certificate",
+          "name": "site",
+          "values": {
+            "id": "arn:aws:acm:eu-central-1:123456789012:certificate/aaaa-1111",
+            "arn": "arn:aws:acm:eu-central-1:123456789012:certificate/aaaa-1111",
+            "domain_name": "site.example.com",
+            "validation_method": "DNS",
+            "subject_alternative_names": [
+              "site.example.com",
+              "www.site.example.com"
+            ],
+            "status": "ISSUED"
+          }
+        },
+        {
+          "address": "aws_acm_certificate_validation.site",
+          "mode": "managed",
+          "type": "aws_acm_certificate_validation",
+          "name": "site",
+          "values": {
+            "id": "2026-01-01",
+            "certificate_arn": "arn:aws:acm:eu-central-1:123456789012:certificate/aaaa-1111"
+          }
+        },
+        {
+          "address": "aws_acm_certificate.alt",
+          "mode": "managed",
+          "type": "aws_acm_certificate",
+          "name": "alt",
+          "values": {
+            "id": "arn:aws:acm:eu-central-1:123456789012:certificate/bbbb-2222",
+            "arn": "arn:aws:acm:eu-central-1:123456789012:certificate/bbbb-2222",
+            "domain_name": "shop.example.org",
+            "subject_alternative_names": [
+              "shop.example.org"
+            ],
+            "certificate_body": "-----BEGIN CERTIFICATE-----\nMIIexample\n-----END CERTIFICATE-----\n",
+            "private_key": "NEVER-READ-THIS-KEY"
+          }
+        },
+        {
+          "address": "aws_lb_listener_certificate.alt",
+          "mode": "managed",
+          "type": "aws_lb_listener_certificate",
+          "name": "alt",
+          "values": {
+            "id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1_arn:aws:acm:eu-central-1:123456789012:certificate/bbbb-2222",
+            "listener_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1",
+            "certificate_arn": "arn:aws:acm:eu-central-1:123456789012:certificate/bbbb-2222"
+          }
+        },
+        {
+          "address": "aws_acm_certificate.cdn",
+          "mode": "managed",
+          "type": "aws_acm_certificate",
+          "name": "cdn",
+          "values": {
+            "id": "arn:aws:acm:us-east-1:123456789012:certificate/cccc-3333",
+            "arn": "arn:aws:acm:us-east-1:123456789012:certificate/cccc-3333",
+            "domain_name": "cdn.example.com",
+            "validation_method": "DNS",
+            "subject_alternative_names": [
+              "cdn.example.com"
+            ],
+            "status": "ISSUED"
+          }
+        },
+        {
+          "address": "aws_wafv2_web_acl.site",
+          "mode": "managed",
+          "type": "aws_wafv2_web_acl",
+          "name": "site",
+          "values": {
+            "id": "w1",
+            "arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/webacl/site-acl/w1",
+            "name": "site-acl",
+            "scope": "REGIONAL",
+            "description": "protects the public site",
+            "default_action": [
+              {
+                "allow": [
+                  {}
+                ],
+                "block": []
+              }
+            ],
+            "rule": [
+              {
+                "name": "block-bad-networks",
+                "priority": 1,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [
+                      {
+                        "arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/ipset/blocked/ip1",
+                        "ip_set_forwarded_ip_config": []
+                      }
+                    ],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [
+                      {}
+                    ],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "block-bad-networks",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "admin-only-from-office",
+                "priority": 2,
+                "statement": [
+                  {
+                    "and_statement": [
+                      {
+                        "statement": [
+                          {
+                            "and_statement": [],
+                            "asn_match_statement": [],
+                            "byte_match_statement": [
+                              {
+                                "search_string": "/admin",
+                                "positional_constraint": "STARTS_WITH",
+                                "field_to_match": [
+                                  {
+                                    "all_query_arguments": [],
+                                    "body": [],
+                                    "cookies": [],
+                                    "headers": [],
+                                    "json_body": [],
+                                    "method": [],
+                                    "query_string": [],
+                                    "single_header": [],
+                                    "single_query_argument": [],
+                                    "uri_path": [
+                                      {}
+                                    ]
+                                  }
+                                ],
+                                "text_transformation": [
+                                  {
+                                    "priority": 0,
+                                    "type": "LOWERCASE"
+                                  }
+                                ]
+                              }
+                            ],
+                            "geo_match_statement": [],
+                            "ip_set_reference_statement": [],
+                            "label_match_statement": [],
+                            "managed_rule_group_statement": [],
+                            "not_statement": [],
+                            "or_statement": [],
+                            "rate_based_statement": [],
+                            "regex_match_statement": [],
+                            "regex_pattern_set_reference_statement": [],
+                            "rule_group_reference_statement": [],
+                            "size_constraint_statement": [],
+                            "sqli_match_statement": [],
+                            "xss_match_statement": []
+                          },
+                          {
+                            "and_statement": [],
+                            "asn_match_statement": [],
+                            "byte_match_statement": [],
+                            "geo_match_statement": [],
+                            "ip_set_reference_statement": [],
+                            "label_match_statement": [],
+                            "managed_rule_group_statement": [],
+                            "not_statement": [
+                              {
+                                "statement": [
+                                  {
+                                    "and_statement": [],
+                                    "asn_match_statement": [],
+                                    "byte_match_statement": [],
+                                    "geo_match_statement": [],
+                                    "ip_set_reference_statement": [
+                                      {
+                                        "arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/ipset/office/ip2",
+                                        "ip_set_forwarded_ip_config": []
+                                      }
+                                    ],
+                                    "label_match_statement": [],
+                                    "managed_rule_group_statement": [],
+                                    "not_statement": [],
+                                    "or_statement": [],
+                                    "rate_based_statement": [],
+                                    "regex_match_statement": [],
+                                    "regex_pattern_set_reference_statement": [],
+                                    "rule_group_reference_statement": [],
+                                    "size_constraint_statement": [],
+                                    "sqli_match_statement": [],
+                                    "xss_match_statement": []
+                                  }
+                                ]
+                              }
+                            ],
+                            "or_statement": [],
+                            "rate_based_statement": [],
+                            "regex_match_statement": [],
+                            "regex_pattern_set_reference_statement": [],
+                            "rule_group_reference_statement": [],
+                            "size_constraint_statement": [],
+                            "sqli_match_statement": [],
+                            "xss_match_statement": []
+                          }
+                        ]
+                      }
+                    ],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [
+                      {}
+                    ],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "admin-only-from-office",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "rate-limit",
+                "priority": 3,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [
+                      {
+                        "limit": 1000,
+                        "aggregate_key_type": "IP",
+                        "evaluation_window_sec": 300,
+                        "scope_down_statement": [],
+                        "forwarded_ip_config": [],
+                        "custom_key": []
+                      }
+                    ],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [
+                      {}
+                    ],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "rate-limit",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "allow-health-check",
+                "priority": 5,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [
+                      {
+                        "search_string": "/healthz",
+                        "positional_constraint": "EXACTLY",
+                        "field_to_match": [
+                          {
+                            "all_query_arguments": [],
+                            "body": [],
+                            "cookies": [],
+                            "headers": [],
+                            "json_body": [],
+                            "method": [],
+                            "query_string": [],
+                            "single_header": [],
+                            "single_query_argument": [],
+                            "uri_path": [
+                              {}
+                            ]
+                          }
+                        ],
+                        "text_transformation": [
+                          {
+                            "priority": 0,
+                            "type": "NONE"
+                          }
+                        ]
+                      }
+                    ],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [
+                      {}
+                    ],
+                    "block": [],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "allow-health-check",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "AWSManagedRulesCommonRuleSet",
+                "priority": 10,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [
+                      {
+                        "name": "AWSManagedRulesCommonRuleSet",
+                        "vendor_name": "AWS",
+                        "version": "",
+                        "rule_action_override": [],
+                        "scope_down_statement": [],
+                        "managed_rule_group_configs": []
+                      }
+                    ],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [],
+                "override_action": [
+                  {
+                    "count": [],
+                    "none": [
+                      {}
+                    ]
+                  }
+                ],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "AWSManagedRulesCommonRuleSet",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "AWSManagedRulesSQLiRuleSet",
+                "priority": 11,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [
+                      {
+                        "name": "AWSManagedRulesSQLiRuleSet",
+                        "vendor_name": "AWS",
+                        "version": "",
+                        "rule_action_override": [],
+                        "scope_down_statement": [],
+                        "managed_rule_group_configs": []
+                      }
+                    ],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [],
+                "override_action": [
+                  {
+                    "count": [
+                      {}
+                    ],
+                    "none": []
+                  }
+                ],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "AWSManagedRulesSQLiRuleSet",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "AWSManagedRulesAmazonIpReputationList",
+                "priority": 12,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [
+                      {
+                        "name": "AWSManagedRulesAmazonIpReputationList",
+                        "vendor_name": "AWS",
+                        "version": "",
+                        "rule_action_override": [],
+                        "scope_down_statement": [],
+                        "managed_rule_group_configs": []
+                      }
+                    ],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [],
+                "override_action": [
+                  {
+                    "count": [],
+                    "none": [
+                      {}
+                    ]
+                  }
+                ],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "AWSManagedRulesAmazonIpReputationList",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "block-large-uploads",
+                "priority": 20,
+                "statement": [
+                  {
+                    "and_statement": [
+                      {
+                        "statement": [
+                          {
+                            "and_statement": [],
+                            "asn_match_statement": [],
+                            "byte_match_statement": [
+                              {
+                                "search_string": "POST",
+                                "positional_constraint": "EXACTLY",
+                                "field_to_match": [
+                                  {
+                                    "all_query_arguments": [],
+                                    "body": [],
+                                    "cookies": [],
+                                    "headers": [],
+                                    "json_body": [],
+                                    "method": [
+                                      {}
+                                    ],
+                                    "query_string": [],
+                                    "single_header": [],
+                                    "single_query_argument": [],
+                                    "uri_path": []
+                                  }
+                                ],
+                                "text_transformation": [
+                                  {
+                                    "priority": 0,
+                                    "type": "NONE"
+                                  }
+                                ]
+                              }
+                            ],
+                            "geo_match_statement": [],
+                            "ip_set_reference_statement": [],
+                            "label_match_statement": [],
+                            "managed_rule_group_statement": [],
+                            "not_statement": [],
+                            "or_statement": [],
+                            "rate_based_statement": [],
+                            "regex_match_statement": [],
+                            "regex_pattern_set_reference_statement": [],
+                            "rule_group_reference_statement": [],
+                            "size_constraint_statement": [],
+                            "sqli_match_statement": [],
+                            "xss_match_statement": []
+                          },
+                          {
+                            "and_statement": [],
+                            "asn_match_statement": [],
+                            "byte_match_statement": [],
+                            "geo_match_statement": [],
+                            "ip_set_reference_statement": [],
+                            "label_match_statement": [],
+                            "managed_rule_group_statement": [],
+                            "not_statement": [],
+                            "or_statement": [],
+                            "rate_based_statement": [],
+                            "regex_match_statement": [],
+                            "regex_pattern_set_reference_statement": [],
+                            "rule_group_reference_statement": [],
+                            "size_constraint_statement": [
+                              {
+                                "comparison_operator": "GT",
+                                "size": 8192,
+                                "field_to_match": [
+                                  {
+                                    "all_query_arguments": [],
+                                    "body": [
+                                      {
+                                        "oversize_handling": "CONTINUE"
+                                      }
+                                    ],
+                                    "cookies": [],
+                                    "headers": [],
+                                    "json_body": [],
+                                    "method": [],
+                                    "query_string": [],
+                                    "single_header": [],
+                                    "single_query_argument": [],
+                                    "uri_path": []
+                                  }
+                                ],
+                                "text_transformation": [
+                                  {
+                                    "priority": 0,
+                                    "type": "NONE"
+                                  }
+                                ]
+                              }
+                            ],
+                            "sqli_match_statement": [],
+                            "xss_match_statement": []
+                          }
+                        ]
+                      }
+                    ],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [
+                      {}
+                    ],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "block-large-uploads",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "block-scanners",
+                "priority": 30,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [
+                      {
+                        "statement": [
+                          {
+                            "and_statement": [],
+                            "asn_match_statement": [],
+                            "byte_match_statement": [
+                              {
+                                "search_string": "sqlmap",
+                                "positional_constraint": "CONTAINS",
+                                "field_to_match": [
+                                  {
+                                    "all_query_arguments": [],
+                                    "body": [],
+                                    "cookies": [],
+                                    "headers": [],
+                                    "json_body": [],
+                                    "method": [],
+                                    "query_string": [],
+                                    "single_header": [
+                                      {
+                                        "name": "user-agent"
+                                      }
+                                    ],
+                                    "single_query_argument": [],
+                                    "uri_path": []
+                                  }
+                                ],
+                                "text_transformation": [
+                                  {
+                                    "priority": 0,
+                                    "type": "LOWERCASE"
+                                  }
+                                ]
+                              }
+                            ],
+                            "geo_match_statement": [],
+                            "ip_set_reference_statement": [],
+                            "label_match_statement": [],
+                            "managed_rule_group_statement": [],
+                            "not_statement": [],
+                            "or_statement": [],
+                            "rate_based_statement": [],
+                            "regex_match_statement": [],
+                            "regex_pattern_set_reference_statement": [],
+                            "rule_group_reference_statement": [],
+                            "size_constraint_statement": [],
+                            "sqli_match_statement": [],
+                            "xss_match_statement": []
+                          },
+                          {
+                            "and_statement": [],
+                            "asn_match_statement": [],
+                            "byte_match_statement": [
+                              {
+                                "search_string": "nikto",
+                                "positional_constraint": "CONTAINS",
+                                "field_to_match": [
+                                  {
+                                    "all_query_arguments": [],
+                                    "body": [],
+                                    "cookies": [],
+                                    "headers": [],
+                                    "json_body": [],
+                                    "method": [],
+                                    "query_string": [],
+                                    "single_header": [
+                                      {
+                                        "name": "user-agent"
+                                      }
+                                    ],
+                                    "single_query_argument": [],
+                                    "uri_path": []
+                                  }
+                                ],
+                                "text_transformation": [
+                                  {
+                                    "priority": 0,
+                                    "type": "LOWERCASE"
+                                  }
+                                ]
+                              }
+                            ],
+                            "geo_match_statement": [],
+                            "ip_set_reference_statement": [],
+                            "label_match_statement": [],
+                            "managed_rule_group_statement": [],
+                            "not_statement": [],
+                            "or_statement": [],
+                            "rate_based_statement": [],
+                            "regex_match_statement": [],
+                            "regex_pattern_set_reference_statement": [],
+                            "rule_group_reference_statement": [],
+                            "size_constraint_statement": [],
+                            "sqli_match_statement": [],
+                            "xss_match_statement": []
+                          },
+                          {
+                            "and_statement": [],
+                            "asn_match_statement": [],
+                            "byte_match_statement": [],
+                            "geo_match_statement": [
+                              {
+                                "country_codes": [
+                                  "XX"
+                                ],
+                                "forwarded_ip_config": []
+                              }
+                            ],
+                            "ip_set_reference_statement": [],
+                            "label_match_statement": [],
+                            "managed_rule_group_statement": [],
+                            "not_statement": [],
+                            "or_statement": [],
+                            "rate_based_statement": [],
+                            "regex_match_statement": [],
+                            "regex_pattern_set_reference_statement": [],
+                            "rule_group_reference_statement": [],
+                            "size_constraint_statement": [],
+                            "sqli_match_statement": [],
+                            "xss_match_statement": []
+                          }
+                        ]
+                      }
+                    ],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [
+                      {}
+                    ],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "block-scanners",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "block-traversal",
+                "priority": 35,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [
+                      {
+                        "search_string": "../",
+                        "positional_constraint": "CONTAINS",
+                        "field_to_match": [
+                          {
+                            "all_query_arguments": [],
+                            "body": [],
+                            "cookies": [],
+                            "headers": [],
+                            "json_body": [],
+                            "method": [],
+                            "query_string": [
+                              {}
+                            ],
+                            "single_header": [],
+                            "single_query_argument": [],
+                            "uri_path": []
+                          }
+                        ],
+                        "text_transformation": [
+                          {
+                            "priority": 0,
+                            "type": "URL_DECODE"
+                          }
+                        ]
+                      }
+                    ],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [
+                      {}
+                    ],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "block-traversal",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "block-debug-header",
+                "priority": 36,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [
+                      {
+                        "search_string": "1",
+                        "positional_constraint": "EXACTLY",
+                        "field_to_match": [
+                          {
+                            "all_query_arguments": [],
+                            "body": [],
+                            "cookies": [],
+                            "headers": [],
+                            "json_body": [],
+                            "method": [],
+                            "query_string": [],
+                            "single_header": [
+                              {
+                                "name": "x-debug"
+                              }
+                            ],
+                            "single_query_argument": [],
+                            "uri_path": []
+                          }
+                        ],
+                        "text_transformation": [
+                          {
+                            "priority": 0,
+                            "type": "NONE"
+                          }
+                        ]
+                      }
+                    ],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [
+                      {
+                        "custom_response": [
+                          {
+                            "response_code": 418,
+                            "custom_response_body_key": "denied",
+                            "response_header": []
+                          }
+                        ]
+                      }
+                    ],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "block-debug-header",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "challenge-login",
+                "priority": 40,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [
+                      {
+                        "search_string": "/login",
+                        "positional_constraint": "STARTS_WITH",
+                        "field_to_match": [
+                          {
+                            "all_query_arguments": [],
+                            "body": [],
+                            "cookies": [],
+                            "headers": [],
+                            "json_body": [],
+                            "method": [],
+                            "query_string": [],
+                            "single_header": [],
+                            "single_query_argument": [],
+                            "uri_path": [
+                              {}
+                            ]
+                          }
+                        ],
+                        "text_transformation": [
+                          {
+                            "priority": 0,
+                            "type": "NONE"
+                          }
+                        ]
+                      }
+                    ],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [],
+                    "captcha": [
+                      {}
+                    ],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "challenge-login",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              },
+              {
+                "name": "watch-api",
+                "priority": 50,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [
+                      {
+                        "search_string": "/api/v2",
+                        "positional_constraint": "STARTS_WITH",
+                        "field_to_match": [
+                          {
+                            "all_query_arguments": [],
+                            "body": [],
+                            "cookies": [],
+                            "headers": [],
+                            "json_body": [],
+                            "method": [],
+                            "query_string": [],
+                            "single_header": [],
+                            "single_query_argument": [],
+                            "uri_path": [
+                              {}
+                            ]
+                          }
+                        ],
+                        "text_transformation": [
+                          {
+                            "priority": 0,
+                            "type": "NONE"
+                          }
+                        ]
+                      }
+                    ],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [],
+                    "block": [],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": [
+                      {}
+                    ]
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "watch-api",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              }
+            ],
+            "custom_response_body": [
+              {
+                "key": "denied",
+                "content": "no",
+                "content_type": "TEXT_PLAIN"
+              }
+            ],
+            "visibility_config": [
+              {
+                "cloudwatch_metrics_enabled": true,
+                "metric_name": "site-acl",
+                "sampled_requests_enabled": true
+              }
+            ],
+            "tags": {
+              "team": "web"
+            },
+            "capacity": 600
+          }
+        },
+        {
+          "address": "aws_wafv2_web_acl_association.site",
+          "mode": "managed",
+          "type": "aws_wafv2_web_acl_association",
+          "name": "site",
+          "values": {
+            "id": "assoc-1",
+            "resource_arn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def",
+            "web_acl_arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/webacl/site-acl/w1"
+          }
+        },
+        {
+          "address": "aws_eip.front",
+          "mode": "managed",
+          "type": "aws_eip",
+          "name": "front",
+          "values": {
+            "id": "eipalloc-77",
+            "allocation_id": "eipalloc-77",
+            "public_ip": "18.1.2.3",
+            "domain": "vpc"
+          }
+        },
+        {
+          "address": "aws_route53_zone.main",
+          "mode": "managed",
+          "type": "aws_route53_zone",
+          "name": "main",
+          "values": {
+            "id": "Z0PUBLIC1",
+            "zone_id": "Z0PUBLIC1",
+            "name": "example.com",
+            "comment": "Managed by Terraform",
+            "force_destroy": false,
+            "vpc": [],
+            "name_servers": [
+              "ns-1.awsdns-01.org",
+              "ns-2.awsdns-02.co.uk"
+            ],
+            "tags": {
+              "team": "web"
+            }
+          }
+        },
+        {
+          "address": "aws_route53_zone.corp",
+          "mode": "managed",
+          "type": "aws_route53_zone",
+          "name": "corp",
+          "values": {
+            "id": "Z0PRIVATE2",
+            "zone_id": "Z0PRIVATE2",
+            "name": "corp.internal",
+            "comment": "internal names",
+            "force_destroy": false,
+            "vpc": [
+              {
+                "vpc_id": "vpc-0a1b2c",
+                "vpc_region": "eu-central-1"
+              }
+            ],
+            "name_servers": [],
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_route53_record.apex",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "apex",
+          "values": {
+            "id": "Z0PUBLIC1_example.com_A",
+            "zone_id": "Z0PUBLIC1",
+            "name": "example.com",
+            "fqdn": "example.com",
+            "type": "A",
+            "ttl": 0,
+            "records": [],
+            "alias": [
+              {
+                "name": "dualstack.site-1234567890.eu-central-1.elb.amazonaws.com",
+                "zone_id": "Z215JYRZR1TBD5",
+                "evaluate_target_health": true
+              }
+            ],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.www",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "www",
+          "values": {
+            "id": "Z0PUBLIC1_www.example.com_CNAME",
+            "zone_id": "Z0PUBLIC1",
+            "name": "www.example.com",
+            "fqdn": "www.example.com",
+            "type": "CNAME",
+            "ttl": 300,
+            "records": [
+              "example.com"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.api",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "api",
+          "values": {
+            "id": "Z0PUBLIC1_api.example.com_A",
+            "zone_id": "Z0PUBLIC1",
+            "name": "api.example.com",
+            "fqdn": "api.example.com",
+            "type": "A",
+            "ttl": 300,
+            "records": [
+              "3.120.1.1"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.tcp",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "tcp",
+          "values": {
+            "id": "Z0PUBLIC1_tcp.example.com_CNAME",
+            "zone_id": "Z0PUBLIC1",
+            "name": "tcp.example.com",
+            "fqdn": "tcp.example.com",
+            "type": "CNAME",
+            "ttl": 60,
+            "records": [
+              "front-abc123.elb.eu-central-1.amazonaws.com"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.mx",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "mx",
+          "values": {
+            "id": "Z0PUBLIC1_example.com_MX",
+            "zone_id": "Z0PUBLIC1",
+            "name": "example.com",
+            "fqdn": "example.com",
+            "type": "MX",
+            "ttl": 3600,
+            "records": [
+              "10 mail.example.com",
+              "20 mail2.example.com"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.spf",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "spf",
+          "values": {
+            "id": "Z0PUBLIC1_example.com_TXT",
+            "zone_id": "Z0PUBLIC1",
+            "name": "example.com",
+            "fqdn": "example.com",
+            "type": "TXT",
+            "ttl": 300,
+            "records": [
+              "\"v=spf1 include:_spf.example.net -all\""
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.ns",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "ns",
+          "values": {
+            "id": "Z0PUBLIC1_example.com_NS",
+            "zone_id": "Z0PUBLIC1",
+            "name": "example.com",
+            "fqdn": "example.com",
+            "type": "NS",
+            "ttl": 172800,
+            "records": [
+              "ns-1.awsdns-01.org",
+              "ns-2.awsdns-02.co.uk"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.cert",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "cert",
+          "values": {
+            "id": "Z0PUBLIC1__a1b2.example.com_CNAME",
+            "zone_id": "Z0PUBLIC1",
+            "name": "_a1b2.example.com",
+            "fqdn": "_a1b2.example.com",
+            "type": "CNAME",
+            "ttl": 300,
+            "records": [
+              "_c3d4.acm-validations.aws."
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.cdn",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "cdn",
+          "values": {
+            "id": "Z0PUBLIC1_cdn.example.com_A",
+            "zone_id": "Z0PUBLIC1",
+            "name": "cdn.example.com",
+            "fqdn": "cdn.example.com",
+            "type": "A",
+            "ttl": 0,
+            "records": [],
+            "alias": [
+              {
+                "name": "d111111abcdef8.cloudfront.net",
+                "zone_id": "Z2FDTNDATAQYW2",
+                "evaluate_target_health": false
+              }
+            ],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.assets",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "assets",
+          "values": {
+            "id": "Z0PUBLIC1_assets.example.com_CNAME",
+            "zone_id": "Z0PUBLIC1",
+            "name": "assets.example.com",
+            "fqdn": "assets.example.com",
+            "type": "CNAME",
+            "ttl": 300,
+            "records": [
+              "acme-assets.s3.eu-central-1.amazonaws.com"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.shop_blue",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "shop_blue",
+          "values": {
+            "id": "Z0PUBLIC1_shop.example.com_A_blue",
+            "zone_id": "Z0PUBLIC1",
+            "name": "shop.example.com",
+            "fqdn": "shop.example.com",
+            "type": "A",
+            "ttl": 300,
+            "records": [
+              "3.120.1.1"
+            ],
+            "alias": [],
+            "set_identifier": "blue",
+            "health_check_id": "",
+            "weighted_routing_policy": [
+              {
+                "weight": 90
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_route53_record.shop_green",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "shop_green",
+          "values": {
+            "id": "Z0PUBLIC1_shop.example.com_A_green",
+            "zone_id": "Z0PUBLIC1",
+            "name": "shop.example.com",
+            "fqdn": "shop.example.com",
+            "type": "A",
+            "ttl": 300,
+            "records": [
+              "3.120.9.9"
+            ],
+            "alias": [],
+            "set_identifier": "green",
+            "health_check_id": "",
+            "weighted_routing_policy": [
+              {
+                "weight": 10
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_route53_record.status",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "status",
+          "values": {
+            "id": "Z0PUBLIC1_status.example.com_CNAME",
+            "zone_id": "Z0PUBLIC1",
+            "name": "status.example.com",
+            "fqdn": "status.example.com",
+            "type": "CNAME",
+            "ttl": 60,
+            "records": [
+              "status.hosted.example.net"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": "hc-1"
+          }
+        },
+        {
+          "address": "aws_route53_record.db",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "db",
+          "values": {
+            "id": "Z0PUBLIC1_db.corp.internal_A",
+            "zone_id": "Z0PRIVATE2",
+            "name": "db.corp.internal",
+            "fqdn": "db.corp.internal",
+            "type": "A",
+            "ttl": 60,
+            "records": [
+              "10.0.2.10"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_record.cache",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "cache",
+          "values": {
+            "id": "Z0PUBLIC1_cache.corp.internal_A",
+            "zone_id": "Z0PRIVATE2",
+            "name": "cache.corp.internal",
+            "fqdn": "cache.corp.internal",
+            "type": "A",
+            "ttl": 60,
+            "records": [
+              "10.0.2.11"
+            ],
+            "alias": [],
+            "set_identifier": "",
+            "health_check_id": ""
+          }
+        },
+        {
+          "address": "aws_route53_health_check.status",
+          "mode": "managed",
+          "type": "aws_route53_health_check",
+          "name": "status",
+          "values": {
+            "id": "hc-1",
+            "type": "HTTPS",
+            "fqdn": "status.hosted.example.net",
+            "port": 443,
+            "resource_path": "/up",
+            "failure_threshold": 3,
+            "request_interval": 30,
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_eks_cluster.platform",
+          "mode": "managed",
+          "type": "aws_eks_cluster",
+          "name": "platform",
+          "values": {
+            "id": "platform",
+            "name": "platform",
+            "arn": "arn:aws:eks:eu-central-1:123456789012:cluster/platform",
+            "version": "1.30",
+            "role_arn": "arn:aws:iam::123456789012:role/eks-cluster",
+            "vpc_config": [
+              {
+                "subnet_ids": [
+                  "subnet-pub-a",
+                  "subnet-priv-b"
+                ],
+                "endpoint_public_access": true,
+                "endpoint_private_access": true,
+                "public_access_cidrs": [
+                  "203.0.113.0/24"
+                ],
+                "security_group_ids": [],
+                "vpc_id": "vpc-0a1b2c"
+              }
+            ],
+            "kubernetes_network_config": [
+              {
+                "ip_family": "ipv4",
+                "service_ipv4_cidr": "172.20.0.0/16"
+              }
+            ],
+            "enabled_cluster_log_types": [
+              "api",
+              "audit"
+            ],
+            "encryption_config": [
+              {
+                "resources": [
+                  "secrets"
+                ],
+                "provider": [
+                  {
+                    "key_arn": "arn:aws:kms:eu-central-1:123456789012:key/k1"
+                  }
+                ]
+              }
+            ],
+            "identity": [
+              {
+                "oidc": [
+                  {
+                    "issuer": "https://oidc.eks.eu-central-1.amazonaws.com/id/ABCDEF0123456789"
+                  }
+                ]
+              }
+            ],
+            "tags": {
+              "team": "platform"
+            }
+          }
+        },
+        {
+          "address": "aws_eks_cluster.internal",
+          "mode": "managed",
+          "type": "aws_eks_cluster",
+          "name": "internal",
+          "values": {
+            "id": "internal-tools",
+            "name": "internal-tools",
+            "arn": "arn:aws:eks:eu-central-1:123456789012:cluster/internal-tools",
+            "version": "1.29",
+            "role_arn": "arn:aws:iam::123456789012:role/eks-cluster",
+            "vpc_config": [
+              {
+                "subnet_ids": [
+                  "subnet-priv-b"
+                ],
+                "endpoint_public_access": false,
+                "endpoint_private_access": true,
+                "public_access_cidrs": [
+                  "0.0.0.0/0"
+                ],
+                "security_group_ids": [],
+                "vpc_id": "vpc-0a1b2c"
+              }
+            ],
+            "kubernetes_network_config": [
+              {
+                "ip_family": "ipv4"
+              }
+            ],
+            "enabled_cluster_log_types": [],
+            "encryption_config": [],
+            "compute_config": [
+              {
+                "enabled": true,
+                "node_pools": [
+                  "general-purpose"
+                ]
+              }
+            ],
+            "identity": [],
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_eks_node_group.general",
+          "mode": "managed",
+          "type": "aws_eks_node_group",
+          "name": "general",
+          "values": {
+            "id": "platform:general",
+            "cluster_name": "platform",
+            "node_group_name": "general",
+            "node_role_arn": "arn:aws:iam::123456789012:role/eks-nodes",
+            "subnet_ids": [
+              "subnet-pub-a",
+              "subnet-priv-b"
+            ],
+            "instance_types": [
+              "m5.large",
+              "m5a.large"
+            ],
+            "ami_type": "AL2023_x86_64_STANDARD",
+            "capacity_type": "ON_DEMAND",
+            "scaling_config": [
+              {
+                "min_size": 2,
+                "max_size": 6,
+                "desired_size": 3
+              }
+            ],
+            "labels": {
+              "workload": "general"
+            },
+            "taint": [],
+            "update_config": [
+              {
+                "max_unavailable": 1,
+                "max_unavailable_percentage": 0
+              }
+            ],
+            "launch_template": [],
+            "remote_access": [],
+            "disk_size": 50,
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_eks_node_group.batch",
+          "mode": "managed",
+          "type": "aws_eks_node_group",
+          "name": "batch",
+          "values": {
+            "id": "platform:batch",
+            "cluster_name": "platform",
+            "node_group_name": "batch",
+            "node_role_arn": "arn:aws:iam::123456789012:role/eks-nodes",
+            "subnet_ids": [
+              "subnet-priv-b"
+            ],
+            "instance_types": [
+              "c5.xlarge"
+            ],
+            "ami_type": "AL2023_x86_64_STANDARD",
+            "capacity_type": "SPOT",
+            "scaling_config": [
+              {
+                "min_size": 0,
+                "max_size": 10,
+                "desired_size": 0
+              }
+            ],
+            "labels": {
+              "workload": "batch",
+              "eks.amazonaws.com/capacityType": "SPOT"
+            },
+            "taint": [
+              {
+                "key": "dedicated",
+                "value": "batch",
+                "effect": "NO_SCHEDULE"
+              }
+            ],
+            "update_config": [],
+            "launch_template": [],
+            "remote_access": [],
+            "disk_size": 0,
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_eks_node_group.gpu",
+          "mode": "managed",
+          "type": "aws_eks_node_group",
+          "name": "gpu",
+          "values": {
+            "id": "platform:gpu",
+            "cluster_name": "platform",
+            "node_group_name": "gpu",
+            "node_role_arn": "arn:aws:iam::123456789012:role/eks-nodes",
+            "subnet_ids": [
+              "subnet-priv-b"
+            ],
+            "instance_types": [
+              "g5.xlarge"
+            ],
+            "ami_type": "AL2_x86_64_GPU",
+            "capacity_type": "ON_DEMAND",
+            "scaling_config": [
+              {
+                "min_size": 1,
+                "max_size": 2,
+                "desired_size": 1
+              }
+            ],
+            "labels": {},
+            "taint": [],
+            "update_config": [],
+            "launch_template": [],
+            "remote_access": [
+              {
+                "ec2_ssh_key": "ops-key",
+                "source_security_group_ids": []
+              }
+            ],
+            "disk_size": 0,
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_eks_node_group.legacy_windows",
+          "mode": "managed",
+          "type": "aws_eks_node_group",
+          "name": "legacy_windows",
+          "values": {
+            "id": "platform:legacy_windows",
+            "cluster_name": "platform",
+            "node_group_name": "legacy_windows",
+            "node_role_arn": "arn:aws:iam::123456789012:role/eks-nodes",
+            "subnet_ids": [
+              "subnet-priv-b"
+            ],
+            "instance_types": [
+              "m5.xlarge"
+            ],
+            "ami_type": "WINDOWS_CORE_2022_x86_64",
+            "capacity_type": "ON_DEMAND",
+            "scaling_config": [
+              {
+                "min_size": 1,
+                "max_size": 3,
+                "desired_size": 1
+              }
+            ],
+            "labels": {},
+            "taint": [],
+            "update_config": [],
+            "launch_template": [],
+            "remote_access": [],
+            "disk_size": 0,
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_eks_fargate_profile.jobs",
+          "mode": "managed",
+          "type": "aws_eks_fargate_profile",
+          "name": "jobs",
+          "values": {
+            "id": "platform:jobs",
+            "cluster_name": "platform",
+            "fargate_profile_name": "jobs",
+            "pod_execution_role_arn": "arn:aws:iam::123456789012:role/fargate",
+            "subnet_ids": [
+              "subnet-priv-b"
+            ],
+            "selector": [
+              {
+                "namespace": "jobs",
+                "labels": {}
+              },
+              {
+                "namespace": "kube-system",
+                "labels": {
+                  "k8s-app": "kube-dns"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_eks_addon.vpc_cni",
+          "mode": "managed",
+          "type": "aws_eks_addon",
+          "name": "vpc_cni",
+          "values": {
+            "id": "platform:vpc-cni",
+            "cluster_name": "platform",
+            "addon_name": "vpc-cni",
+            "addon_version": "v1.18.1-eksbuild.1",
+            "service_account_role_arn": ""
+          }
+        },
+        {
+          "address": "aws_eks_addon.coredns",
+          "mode": "managed",
+          "type": "aws_eks_addon",
+          "name": "coredns",
+          "values": {
+            "id": "platform:coredns",
+            "cluster_name": "platform",
+            "addon_name": "coredns",
+            "addon_version": "v1.11.1-eksbuild.9",
+            "service_account_role_arn": ""
+          }
+        },
+        {
+          "address": "aws_eks_addon.ebs_csi",
+          "mode": "managed",
+          "type": "aws_eks_addon",
+          "name": "ebs_csi",
+          "values": {
+            "id": "platform:aws-ebs-csi-driver",
+            "cluster_name": "platform",
+            "addon_name": "aws-ebs-csi-driver",
+            "addon_version": "v1.30.0-eksbuild.1",
+            "service_account_role_arn": ""
+          }
+        },
+        {
+          "address": "aws_eks_addon.cloudwatch",
+          "mode": "managed",
+          "type": "aws_eks_addon",
+          "name": "cloudwatch",
+          "values": {
+            "id": "platform:amazon-cloudwatch-observability",
+            "cluster_name": "platform",
+            "addon_name": "amazon-cloudwatch-observability",
+            "addon_version": "v2.1.0-eksbuild.1",
+            "service_account_role_arn": ""
+          }
+        },
+        {
+          "address": "aws_eks_access_entry.admins",
+          "mode": "managed",
+          "type": "aws_eks_access_entry",
+          "name": "admins",
+          "values": {
+            "id": "platform:admins",
+            "cluster_name": "platform",
+            "principal_arn": "arn:aws:iam::123456789012:role/platform-admins",
+            "type": "STANDARD",
+            "kubernetes_groups": [
+              "admins"
+            ]
+          }
+        },
+        {
+          "address": "aws_eks_access_policy_association.admins",
+          "mode": "managed",
+          "type": "aws_eks_access_policy_association",
+          "name": "admins",
+          "values": {
+            "id": "platform:admins:admin",
+            "cluster_name": "platform",
+            "principal_arn": "arn:aws:iam::123456789012:role/platform-admins",
+            "policy_arn": "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy",
+            "access_scope": [
+              {
+                "type": "cluster",
+                "namespaces": []
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_iam_openid_connect_provider.eks",
+          "mode": "managed",
+          "type": "aws_iam_openid_connect_provider",
+          "name": "eks",
+          "values": {
+            "id": "arn:aws:iam::123456789012:oidc-provider/oidc.eks.eu-central-1.amazonaws.com/id/ABCDEF0123456789",
+            "url": "https://oidc.eks.eu-central-1.amazonaws.com/id/ABCDEF0123456789",
+            "client_id_list": [
+              "sts.amazonaws.com"
+            ],
+            "thumbprint_list": [
+              "9e99a48a9960b14926bb7f3b02e22da2b0ab7280"
+            ]
+          }
+        },
+        {
+          "address": "kubernetes_namespace.apps",
+          "mode": "managed",
+          "type": "kubernetes_namespace",
+          "name": "apps",
+          "values": {
+            "id": "apps",
+            "metadata": [
+              {
+                "name": "apps"
+              }
+            ]
+          }
+        },
+        {
+          "address": "helm_release.ingress",
+          "mode": "managed",
+          "type": "helm_release",
+          "name": "ingress",
+          "values": {
+            "id": "ingress",
+            "name": "ingress",
+            "chart": "ingress-nginx",
+            "namespace": "ingress",
+            "version": "4.10.0"
+          }
+        },
+        {
+          "address": "aws_wafv2_ip_set.blocked",
+          "mode": "managed",
+          "type": "aws_wafv2_ip_set",
+          "name": "blocked",
+          "values": {
+            "id": "ip1",
+            "arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/ipset/blocked/ip1",
+            "name": "blocked",
+            "scope": "REGIONAL",
+            "ip_address_version": "IPV4",
+            "addresses": [
+              "198.51.100.0/24",
+              "203.0.113.7/32"
+            ],
+            "description": "known bad networks",
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_wafv2_ip_set.office",
+          "mode": "managed",
+          "type": "aws_wafv2_ip_set",
+          "name": "office",
+          "values": {
+            "id": "ip2",
+            "arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/ipset/office/ip2",
+            "name": "office",
+            "scope": "REGIONAL",
+            "ip_address_version": "IPV4",
+            "addresses": [
+              "192.0.2.0/28"
+            ],
+            "description": "office egress",
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_wafv2_ip_set.unused",
+          "mode": "managed",
+          "type": "aws_wafv2_ip_set",
+          "name": "unused",
+          "values": {
+            "id": "ip3",
+            "arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/ipset/unused/ip3",
+            "name": "unused",
+            "scope": "REGIONAL",
+            "ip_address_version": "IPV4",
+            "addresses": [
+              "192.0.2.99/32"
+            ],
+            "description": "",
+            "tags": {}
+          }
+        },
+        {
+          "address": "aws_wafv2_web_acl_logging_configuration.site",
+          "mode": "managed",
+          "type": "aws_wafv2_web_acl_logging_configuration",
+          "name": "site",
+          "values": {
+            "id": "arn:aws:wafv2:eu-central-1:123456789012:regional/webacl/site-acl/w1",
+            "resource_arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/webacl/site-acl/w1",
+            "log_destination_configs": [
+              "arn:aws:logs:eu-central-1:123456789012:log-group:aws-waf-logs-site"
+            ]
+          }
+        },
+        {
+          "address": "aws_wafv2_web_acl.edge",
+          "mode": "managed",
+          "type": "aws_wafv2_web_acl",
+          "name": "edge",
+          "values": {
+            "id": "w2",
+            "arn": "arn:aws:wafv2:us-east-1:123456789012:global/webacl/edge-acl/w2",
+            "name": "edge-acl",
+            "scope": "CLOUDFRONT",
+            "description": "",
+            "default_action": [
+              {
+                "allow": [],
+                "block": [
+                  {}
+                ]
+              }
+            ],
+            "rule": [
+              {
+                "name": "allow-office",
+                "priority": 1,
+                "statement": [
+                  {
+                    "and_statement": [],
+                    "asn_match_statement": [],
+                    "byte_match_statement": [],
+                    "geo_match_statement": [],
+                    "ip_set_reference_statement": [
+                      {
+                        "arn": "arn:aws:wafv2:eu-central-1:123456789012:regional/ipset/office/ip2",
+                        "ip_set_forwarded_ip_config": []
+                      }
+                    ],
+                    "label_match_statement": [],
+                    "managed_rule_group_statement": [],
+                    "not_statement": [],
+                    "or_statement": [],
+                    "rate_based_statement": [],
+                    "regex_match_statement": [],
+                    "regex_pattern_set_reference_statement": [],
+                    "rule_group_reference_statement": [],
+                    "size_constraint_statement": [],
+                    "sqli_match_statement": [],
+                    "xss_match_statement": []
+                  }
+                ],
+                "action": [
+                  {
+                    "allow": [
+                      {}
+                    ],
+                    "block": [],
+                    "captcha": [],
+                    "challenge": [],
+                    "count": []
+                  }
+                ],
+                "override_action": [],
+                "visibility_config": [
+                  {
+                    "cloudwatch_metrics_enabled": true,
+                    "metric_name": "allow-office",
+                    "sampled_requests_enabled": true
+                  }
+                ],
+                "captcha_config": [],
+                "rule_label": []
+              }
+            ],
+            "visibility_config": [
+              {
+                "cloudwatch_metrics_enabled": true,
+                "metric_name": "edge",
+                "sampled_requests_enabled": true
+              }
+            ],
+            "tags": {}
+          }
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.cache",
+          "resources": [
+            {
+              "address": "module.cache.aws_elasticache_replication_group.redis",
+              "mode": "managed",
+              "type": "aws_elasticache_replication_group",
+              "name": "redis",
+              "values": {
+                "id": "cache-redis",
+                "engine": "redis",
+                "node_type": "cache.t3.small"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

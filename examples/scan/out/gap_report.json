@@ -1,0 +1,773 @@
+{
+  "source": "scan.json",
+  "source_region": "eu-central-1",
+  "summary": {
+    "source_resources": 51,
+    "generated": 21,
+    "not_one_to_one": 45,
+    "by_fit": {
+      "direct": 6,
+      "approximate": 11,
+      "planned": 6,
+      "redesign": 24,
+      "unsupported": 4
+    }
+  },
+  "inputs_required": [
+    {
+      "name": "project_id",
+      "description": "ID of the STACKIT project that will own every resource."
+    },
+    {
+      "name": "image_id_web",
+      "description": "STACKIT image ID to boot web from (replaces AWS image ami-0123)."
+    },
+    {
+      "name": "certificate_private_key_example_com",
+      "description": "PEM private key of the certificate for example.com, www.example.com."
+    },
+    {
+      "name": "certificate_public_key_example_com",
+      "description": "PEM certificate (with chain) for example.com, www.example.com."
+    },
+    {
+      "name": "certificate_private_key_legacy_example_com",
+      "description": "PEM private key of the certificate for legacy.example.com."
+    },
+    {
+      "name": "certificate_public_key_legacy_example_com",
+      "description": "PEM certificate (with chain) for legacy.example.com."
+    }
+  ],
+  "resources": [
+    {
+      "address": "aws_vpc.main",
+      "type": "aws_vpc",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [],
+      "notes": [
+        "No stable STACKIT resource for a VPC (the vpc family is experimental). Its subnets become standalone networks; any VPC-wide behaviour (shared routing, DNS) must be checked by hand."
+      ]
+    },
+    {
+      "address": "aws_subnet.private_a",
+      "type": "aws_subnet",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [
+        "stackit_network.private_a"
+      ],
+      "notes": [
+        "AWS subnets are zone-scoped; stackit_network has no zone argument. routed = true stands in for 'reachable from the other subnets of the VPC'."
+      ]
+    },
+    {
+      "address": "aws_subnet.public_a",
+      "type": "aws_subnet",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [
+        "stackit_network.public_a"
+      ],
+      "notes": [
+        "AWS subnets are zone-scoped; stackit_network has no zone argument. routed = true stands in for 'reachable from the other subnets of the VPC'."
+      ]
+    },
+    {
+      "address": "aws_subnet.public_b",
+      "type": "aws_subnet",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [
+        "stackit_network.public_b"
+      ],
+      "notes": [
+        "AWS subnets are zone-scoped; stackit_network has no zone argument. routed = true stands in for 'reachable from the other subnets of the VPC'."
+      ]
+    },
+    {
+      "address": "aws_security_group.db",
+      "type": "aws_security_group",
+      "translated": true,
+      "fit": "direct",
+      "targets": [
+        "stackit_security_group.db",
+        "stackit_security_group_rule.* (2)"
+      ],
+      "notes": [
+        "Security group and 2 rule(s) translated (stateful, like AWS)."
+      ]
+    },
+    {
+      "address": "aws_security_group.web",
+      "type": "aws_security_group",
+      "translated": true,
+      "fit": "direct",
+      "targets": [
+        "stackit_security_group.web",
+        "stackit_security_group_rule.* (5)"
+      ],
+      "notes": [
+        "Security group and 5 rule(s) translated (stateful, like AWS)."
+      ]
+    },
+    {
+      "address": "aws_key_pair.ops",
+      "type": "aws_key_pair",
+      "translated": true,
+      "fit": "direct",
+      "targets": [
+        "stackit_key_pair.ops"
+      ],
+      "notes": [
+        "Key pair translated."
+      ]
+    },
+    {
+      "address": "aws_instance.web",
+      "type": "aws_instance",
+      "translated": true,
+      "fit": "redesign",
+      "targets": [
+        "stackit_server.web",
+        "stackit_network_interface.web_nic",
+        "stackit_public_ip.web_ip"
+      ],
+      "notes": [
+        "t3.small (2 vCPU, 2 GiB) -> machine type looked up in Terraform with `vcpus == 2 && ram == 2048`. If the project has no type of exactly that shape, the plan warns: widen the filter. Burstable CPU credits do not exist on STACKIT; check whether the workload needs sustained CPU.",
+        "AWS image ami-0123 cannot be used on STACKIT. Pick or import an image and set the variable.",
+        "Root disk 20 GB (gp3) -> performance class storage_premium_perf1; review IOPS and throughput needs.",
+        "Elastic IP -> reserved public IP on the network interface.",
+        "IAM instance profile 'web-profile' has no STACKIT equivalent. Work out what the instance needs to access and use a service account or secrets instead.",
+        "The scan left out the user data: it often holds credentials; run the scan with --include-user-data to read it."
+      ]
+    },
+    {
+      "address": "aws_ebs_volume.data",
+      "type": "aws_ebs_volume",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [
+        "stackit_volume.data",
+        "stackit_server_volume_attach.data_attach"
+      ],
+      "notes": [
+        "Creates an empty volume and attaches it. Data is not copied; migrate it separately.",
+        "Volume type gp3 -> performance class storage_premium_perf1; review IOPS and throughput needs. The AWS volume had 3000 provisioned IOPS.",
+        "Device name /dev/sdf has no counterpart; the attached disk gets whatever device the server assigns. Mount by UUID or label, not by device path.",
+        "The AWS volume is encrypted. STACKIT supports customer-managed volume encryption through its KMS (encryption_parameters); that is not generated, and default encryption was not checked."
+      ]
+    },
+    {
+      "address": "aws_ebs_volume.vol_spare",
+      "type": "aws_ebs_volume",
+      "translated": true,
+      "fit": "redesign",
+      "targets": [
+        "stackit_volume.vol_spare"
+      ],
+      "notes": [
+        "Creates an empty volume (it is not attached to an instance in AWS). Data is not copied; migrate it separately.",
+        "Volume type gp2 -> performance class storage_premium_perf1; review IOPS and throughput needs.",
+        "The AWS volume was created from snapshot snap-1, which cannot be used on STACKIT. Restore the data into the new volume by hand."
+      ]
+    },
+    {
+      "address": "aws_s3_bucket.acme_assets",
+      "type": "aws_s3_bucket",
+      "translated": true,
+      "fit": "redesign",
+      "targets": [
+        "stackit_objectstorage_bucket.acme_assets"
+      ],
+      "notes": [
+        "Bucket created (S3-compatible API). Objects are not copied; use a tool such as rclone. Bucket names may need to be unique on STACKIT too; that was not checked.",
+        "Object lock is enabled on the AWS bucket. STACKIT needs a project-wide compliance lock for it (generated). That affects every bucket in the project and may not be reversible: read its docs first.",
+        "Versioning is enabled on the AWS bucket. No versioning setting was found in the STACKIT provider docs; check whether the service offers it.",
+        "Lifecycle rules (expiry, transitions) are not translated; check the service for an equivalent or expire objects from the application.",
+        "A bucket policy (JSON) does not translate. STACKIT access is through credentials groups; decide who needs which access.",
+        "CORS rules are not translated; no CORS setting was found in the provider docs.",
+        "Static website hosting is not translated.",
+        "Access logging is not translated.",
+        "A non-private bucket ACL is not translated; check the default visibility of STACKIT buckets.",
+        "Replication has no counterpart seen; plan data copies separately.",
+        "Bucket event notifications have no counterpart seen.",
+        "The bucket uses SSE-KMS; the KMS key does not carry over. Check how STACKIT encrypts object data at rest."
+      ]
+    },
+    {
+      "address": "aws_s3_bucket.acme_bare",
+      "type": "aws_s3_bucket",
+      "translated": true,
+      "fit": "direct",
+      "targets": [
+        "stackit_objectstorage_bucket.acme_bare"
+      ],
+      "notes": [
+        "Bucket created (S3-compatible API). Objects are not copied; use a tool such as rclone. Bucket names may need to be unique on STACKIT too; that was not checked."
+      ]
+    },
+    {
+      "address": "aws_lb.db",
+      "type": "aws_lb",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [
+        "stackit_loadbalancer.db"
+      ],
+      "notes": [
+        "Network load balancer -> stackit_loadbalancer (layer 4). The default plan p10 is used; choose p10, p50, p250 or p750 for your throughput.",
+        "Listeners and targets are in different networks. STACKIT then needs the security groups set up by hand (disable_security_group_assignment and load_balancer_security_group_id); that is not generated."
+      ]
+    },
+    {
+      "address": "aws_wafv2_web_acl.main",
+      "type": "aws_wafv2_web_acl",
+      "translated": true,
+      "fit": "redesign",
+      "targets": [
+        "stackit_alb_waf_configuration.main",
+        "stackit_alb_waf_managed_rule_set.main"
+      ],
+      "notes": [
+        "Web ACL -> stackit_alb_waf_configuration: 4 custom rule(s) and the OWASP managed rule set; it is referenced by every listener of web.",
+        "Rules of AWSManagedRulesCommonRuleSet whose action AWS changed (SizeRestrictions_BODY) are not carried over. The rule set runs with its default modes, which can block more than AWS did.",
+        "Managed rule group(s) AWSManagedRulesCommonRuleSet -> OWASP Core Rule Set (TYPE_OWASP_CRS), the only managed rule set type in the provider. The purpose is similar (injection, cross-site scripting, file inclusion, protocol violations) but the rules are not the same: expect other detections and other false positives. Try it on real traffic first; single rules can be set to MODE_LOG_ONLY or MODE_DISABLED with configured_groups.",
+        "Rule 'bad-agents' (priority 10, block) translated.",
+        "Rule 'blocked-ips' (priority 20, block) translated. The addresses are written as one comma-separated list; the docs do not say how a list is given to IP_MATCH.",
+        "Rule 'admin-only-from-germany' (priority 30, block) is not translated: it negates a condition (NOT); conditions of the STACKIT WAF have no negation. Requests it blocked now get through, unless another rule stops them.",
+        "Rule 'rate' (priority 40, block) is not translated: it limits the request rate (1000 per 300s). Requests it blocked now get through, unless another rule stops them.",
+        "Rule 'big-bodies' (priority 50, count) translated. AWS inspects only the first part of a request body; how much of it the STACKIT WAF inspects is not documented. ACTION_PASS with logging stands in for AWS count; the docs do not say what PASS does.",
+        "Request logging was on. Custom rules now log their hits (behavior.log); full request logs and a log destination are not translated.",
+        "AWS evaluated all rules by priority. A STACKIT configuration has one managed rule set and one custom rule group, and the docs do not say which is evaluated first, so the order between them can differ."
+      ]
+    },
+    {
+      "address": "aws_lb.web",
+      "type": "aws_lb",
+      "translated": true,
+      "fit": "redesign",
+      "targets": [
+        "stackit_application_load_balancer.web",
+        "stackit_alb_certificate.example_com",
+        "stackit_alb_certificate.legacy_example_com"
+      ],
+      "notes": [
+        "Application load balancer -> stackit_application_load_balancer (layer 7). Plan p10 is used because plan_id is required; list the plans with `stackit beta alb plans` and choose for your traffic.",
+        "The rule with priority 10 of the HTTPS listener on port 443: it splits traffic between target groups (api 90, web 10). A rule has one target pool, so 'api' gets all of it.",
+        "Stickiness of target group 'web' (a cookie set by the AWS load balancer) became cookie_persistence on every rule routing to it: cookie 'web-sticky', 3600s. The cookie name and expiry differ from AWS's; test with your clients.",
+        "The HTTPS listener on port 443 gives each host its own copy of the default rule, so paths that no rule matches still reach the default target pool, as on AWS. The provider docs do not say whether unmatched requests fall back to host '*'.",
+        "The HTTPS listener on port 443 has 2 routing rule(s). The provider docs do not say in which order rules are tried. They are written in AWS priority order with the catch-all last; send a test request for every route.",
+        "Certificate for example.com, www.example.com is issued by AWS Certificate Manager, which never exports private keys. Get a certificate for the same names from a CA and set var.certificate_private_key_example_com and var.certificate_public_key_example_com.",
+        "Certificate for legacy.example.com is imported into AWS, and its key is not read from the state. Export the certificate and key and set var.certificate_private_key_legacy_example_com and var.certificate_public_key_legacy_example_com.",
+        "Health check matcher '200-299' is too wide to copy; only 200 is accepted.",
+        "Clients reach the AWS load balancer by its DNS name; the STACKIT one is reached by IP address (see the output alb_web_external_address). Repoint DNS records when you switch.",
+        "AWS WAF web ACL 'main' protects this load balancer. Every listener references the generated WAF configuration (waf_config_name); what was and was not translated is in the row of the web ACL.",
+        "A public IP is reserved (stackit_public_ip.web_ip_2) and used as external_address, so DNS records can point at the load balancer and the address survives re-creating it.",
+        "Listeners and targets are in different networks (roles ROLE_LISTENERS and ROLE_TARGETS). The provider docs do not say whether security groups are set up for that automatically; test connectivity to every target.",
+        "Idle timeout is 120s on AWS. No timeout setting was found for the STACKIT application load balancer; check its default if you have long-lived connections.",
+        "Access logs to S3 are enabled. STACKIT sends logs to an observability instance instead (options.observability.logs needs a credential and push URL); that is not generated.",
+        "Deletion protection is on. The STACKIT resource has no such setting; add `lifecycle { prevent_destroy = true }` yourself.",
+        "Target group 'web' balances by 'least_outstanding_requests'; no algorithm setting was found, so expect the default.",
+        "Target group 'web' ramps up new targets slowly (slow start); that is not translated.",
+        "TLS policy 'ELBSecurityPolicy-TLS13-1-2-2021-06' is not translated. No TLS version or cipher setting was found for the STACKIT application load balancer; check its defaults against your requirements.",
+        "Target group 'api' balances by 'least_outstanding_requests'; no algorithm setting was found, so expect the default.",
+        "Target group 'api' ramps up new targets slowly (slow start); that is not translated.",
+        "Stickiness is set on a forward action across several target groups; that is not translated."
+      ]
+    },
+    {
+      "address": "aws_lb_listener.web_80",
+      "type": "aws_lb_listener",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "The default action of the HTTP listener on port 80 was not generated: redirect (HTTP 301) protocol=HTTPS port=443. The provider has no redirect action. Redirect in the application or on a web server behind the load balancer.",
+        "The HTTP listener on port 80 was not generated: none of its routing rules could be translated."
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.web_443_20",
+      "type": "aws_lb_listener_rule",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "The rule with priority 20 of the HTTPS listener on port 443 was not generated: fixed response 503 (text/plain). Fixed responses are not available; serve this from a backend."
+      ]
+    },
+    {
+      "address": "aws_db_instance.app_db",
+      "type": "aws_db_instance",
+      "translated": true,
+      "fit": "redesign",
+      "targets": [
+        "stackit_postgresflex_instance.app_db"
+      ],
+      "notes": [
+        "db.t3.medium (2 vCPU, 4 GiB, multi-AZ) -> flavor looked up with cpu == 2, memory == 4, node_type == Replica. If no flavor has exactly that shape the plan fails: pick one from the flavors data source.",
+        "PostgreSQL 16.3 -> major version 16; check which versions STACKIT offers.",
+        "STACKIT PostgreSQL is reached through an access list of CIDR ranges, not security groups. The list (10.0.1.0/24) comes from the AWS security group rules; groups were widened to the subnets of the instances that use them.",
+        "AWS kept backups for 7 day(s); STACKIT keeps them for at least 32, so retention_days = 32.",
+        "Storage 100 GB (gp3) -> class premium-perf2-stackit; check the available storage classes. Data is not copied: plan a dump and restore or logical replication.",
+        "User 'app' is created with roles [\"login\"]. STACKIT generates its password (see the sensitive output); the AWS password was not read.",
+        "IAM database authentication is enabled; STACKIT PostgreSQL uses database users. Rework how clients sign in.",
+        "Custom parameter group 'app-pg16': PostgreSQL settings are not translated. Review any non-default parameters.",
+        "Performance Insights / enhanced monitoring are not translated; use STACKIT observability instead."
+      ]
+    },
+    {
+      "address": "aws_eks_cluster.prod",
+      "type": "aws_eks_cluster",
+      "translated": true,
+      "fit": "redesign",
+      "targets": [
+        "stackit_ske_cluster.prod"
+      ],
+      "notes": [
+        "EKS cluster -> stackit_ske_cluster with 2 node pool(s), Kubernetes 1.30.",
+        "Node pool 'workers': m5.large (2 vCPU, 8 GiB) -> machine type looked up in Terraform with `vcpus == 2 && ram == 8192`. If the project has no type of exactly that shape, the plan warns: widen the filter.",
+        "Node pool 'workers': AMI type AL2023_x86_64_STANDARD: STACKIT nodes run Flatcar Linux, the provider's default os_name. Anything installed on the nodes themselves does not carry over.",
+        "Node pool 'workers': The desired size 3 is not set. The pool is created with its minimum (2) and the autoscaler works within 2 to 6.",
+        "Node pool 'gpu': m5.large (2 vCPU, 8 GiB) -> machine type looked up in Terraform with `vcpus == 2 && ram == 8192`. If the project has no type of exactly that shape, the plan warns: widen the filter.",
+        "Node pool 'gpu': AMI type AL2023_x86_64_STANDARD: STACKIT nodes run Flatcar Linux, the provider's default os_name. Anything installed on the nodes themselves does not carry over.",
+        "Node pool 'gpu': The desired size 3 is not set. The pool is created with its minimum (2) and the autoscaler works within 2 to 6.",
+        "The public API endpoint was limited to 203.0.113.0/24. The same list is written as extensions.acl, so only those ranges can reach the API server.",
+        "The AWS cluster also had a private API endpoint inside the VPC. SKE has one control plane address; tools that ran inside the network now reach it over the public address.",
+        "kubernetes_version_min is 1.30, the AWS version. If STACKIT does not offer it, the apply fails: check the versions your project can use. SKE also updates Kubernetes and node images by itself (maintenance settings default to on); EKS did not, so decide on a maintenance window.",
+        "network.id is not set. It takes a network of a STACKIT Network Area, and nothing in the AWS state says which one to use, so SKE places the cluster itself. Check how the workloads reach your other STACKIT resources, and allow the cluster's outgoing ranges (output ske_prod_egress_address_ranges) in database access lists and partner allow-lists.",
+        "People and tools no longer authenticate with AWS IAM. stackit_ske_kubeconfig creates a short-lived admin kubeconfig; it is not generated, because it would put an admin credential into the Terraform state. Recreate who may do what as Kubernetes RBAC.",
+        "What runs inside the cluster is not in the Terraform state and is not translated: images from ECR, Services and Ingresses that created AWS load balancers (their annotations are AWS-specific, and the new load balancers get new addresses), storage classes and volume data, and IAM roles for service accounts.",
+        "The service range 172.20.0.0/16 cannot be chosen: STACKIT reports the pod ranges (pod_address_ranges) as read-only. Anything that depended on these addresses has to change.",
+        "Control plane logs (api, audit) went to CloudWatch. STACKIT can forward the audit log to a Telemetry Router (audit.enabled), but the docs call that a private preview limited to enabled accounts, so it is not generated.",
+        "Kubernetes secrets were encrypted with a customer-managed KMS key. No such setting was found in the STACKIT provider; ask STACKIT how secrets are protected in the cluster's data store before you rely on it."
+      ]
+    },
+    {
+      "address": "aws_route53_zone.example_com",
+      "type": "aws_route53_zone",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [
+        "stackit_dns_zone.example_com"
+      ],
+      "notes": [
+        "Public zone example.com translated.",
+        "Nothing changes for your users until the name servers at your registrar point at STACKIT. The zone's primary_name_server is exported as the output dns_zone_example_com_primary_name_server; take the full name server list from STACKIT's documentation. Lower the TTLs of important records a day or more before switching, so a rollback is quick."
+      ]
+    },
+    {
+      "address": "aws_route53_record.example_com_a",
+      "type": "aws_route53_record",
+      "translated": true,
+      "fit": "approximate",
+      "targets": [
+        "stackit_dns_record_set.example_com_a"
+      ],
+      "notes": [
+        "A record set for example.com translated.",
+        "Route 53 aliases have no counterpart. The name now resolves to the reserved public IP stackit_public_ip.web_ip_2 with an A record (TTL 60s).",
+        "The alias evaluated the health of its target. STACKIT DNS does not check the load balancer, so unhealthy targets are no longer taken out of the answer."
+      ]
+    },
+    {
+      "address": "aws_route53_record.example_com_mx",
+      "type": "aws_route53_record",
+      "translated": true,
+      "fit": "direct",
+      "targets": [
+        "stackit_dns_record_set.example_com_mx"
+      ],
+      "notes": [
+        "MX record set for example.com translated."
+      ]
+    },
+    {
+      "address": "aws_route53_record.www_example_com_cname",
+      "type": "aws_route53_record",
+      "translated": true,
+      "fit": "direct",
+      "targets": [
+        "stackit_dns_record_set.www_example_com_cname"
+      ],
+      "notes": [
+        "CNAME record set for www.example.com translated."
+      ]
+    },
+    {
+      "address": "aws_route53_record.blue_example_com_a_blue",
+      "type": "aws_route53_record",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [
+        "stackit_dns_record_set"
+      ],
+      "notes": [
+        "A STACKIT record set holds one set of answers, so weighted, latency, failover, geolocation and similar routing cannot be written. Pick the answer you want and add it by hand, or split the traffic somewhere else. The application load balancer has no weighted forwarding either. (weighted routing (set identifier 'blue'))"
+      ]
+    },
+    {
+      "address": "aws_route53_record.blue_example_com_a_green",
+      "type": "aws_route53_record",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [
+        "stackit_dns_record_set"
+      ],
+      "notes": [
+        "A STACKIT record set holds one set of answers, so weighted, latency, failover, geolocation and similar routing cannot be written. Pick the answer you want and add it by hand, or split the traffic somewhere else. The application load balancer has no weighted forwarding either. (weighted routing (set identifier 'green'))"
+      ]
+    },
+    {
+      "address": "aws_route53_record.app_example_com_a_primary",
+      "type": "aws_route53_record",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [
+        "stackit_dns_record_set"
+      ],
+      "notes": [
+        "A STACKIT record set holds one set of answers, so weighted, latency, failover, geolocation and similar routing cannot be written. Pick the answer you want and add it by hand, or split the traffic somewhere else. The application load balancer has no weighted forwarding either. (failover routing (set identifier 'primary'))"
+      ]
+    },
+    {
+      "address": "aws_internet_gateway.main",
+      "type": "aws_internet_gateway",
+      "translated": false,
+      "fit": "approximate",
+      "targets": [
+        "stackit_public_ip"
+      ],
+      "notes": [
+        "No gateway resource. Internet reachability comes from a public IP on each network interface; those are generated for instances that had one."
+      ]
+    },
+    {
+      "address": "aws_nat_gateway.nat",
+      "type": "aws_nat_gateway",
+      "translated": false,
+      "fit": "unsupported",
+      "targets": [],
+      "notes": [
+        "No NAT gateway resource in the provider. Outbound-only internet for private subnets needs a design decision."
+      ]
+    },
+    {
+      "address": "aws_route_table.main",
+      "type": "aws_route_table",
+      "translated": false,
+      "fit": "planned",
+      "targets": [
+        "stackit_routing_table",
+        "stackit_routing_table_route"
+      ],
+      "notes": [
+        "Routing tables are experimental in the provider (experiments = [\"routing-tables\"])."
+      ]
+    },
+    {
+      "address": "aws_lb_target_group.idle",
+      "type": "aws_lb_target_group",
+      "translated": false,
+      "fit": "planned",
+      "targets": [
+        "stackit_loadbalancer",
+        "stackit_application_load_balancer"
+      ],
+      "notes": [
+        "Belongs to a load balancer that is not translated. (not used by a load balancer that was translated)"
+      ]
+    },
+    {
+      "address": "aws_wafv2_rule_group.shared",
+      "type": "aws_wafv2_rule_group",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [
+        "stackit_alb_waf_configuration",
+        "stackit_alb_waf_managed_rule_set",
+        "stackit_alb_waf_custom_rule_group"
+      ],
+      "notes": [
+        "Not read. STACKIT has a WAF for application load balancers, with one managed rule set (OWASP Core Rule Set) and custom rules. Rules that use this resource (rule groups, regex pattern sets) are not translated: rebuild them there."
+      ]
+    },
+    {
+      "address": "aws_wafv2_regex_pattern_set.bots",
+      "type": "aws_wafv2_regex_pattern_set",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [
+        "stackit_alb_waf_configuration",
+        "stackit_alb_waf_managed_rule_set",
+        "stackit_alb_waf_custom_rule_group"
+      ],
+      "notes": [
+        "Not read. STACKIT has a WAF for application load balancers, with one managed rule set (OWASP Core Rule Set) and custom rules. Rules that use this resource (rule groups, regex pattern sets) are not translated: rebuild them there."
+      ]
+    },
+    {
+      "address": "aws_db_subnet_group.app_db",
+      "type": "aws_db_subnet_group",
+      "translated": false,
+      "fit": "approximate",
+      "targets": [],
+      "notes": [
+        "No counterpart needed: STACKIT PostgreSQL is reached through an access list, not a subnet group."
+      ]
+    },
+    {
+      "address": "aws_route53_zone.internal_example",
+      "type": "aws_route53_zone",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "stackit_dns_zone has no VPC association and the provider reports its visibility as read-only, so there is no private zone to create. Names that must stay inside the network need another solution, for example a DNS server you run there. (private hosted zone with 1 record(s): db.internal.example (A))"
+      ]
+    },
+    {
+      "address": "aws_route53_health_check.hc_1",
+      "type": "aws_route53_health_check",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "STACKIT DNS has no health checks, so DNS cannot take an unhealthy endpoint out of the answer. Monitor the endpoint with another tool, or let a load balancer do the checking."
+      ]
+    },
+    {
+      "address": "aws_eks_fargate_profile.prod_batch",
+      "type": "aws_eks_fargate_profile",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "No serverless pod option was found in the provider. Run these workloads on a node pool and size it for them. (Fargate profile 'batch' of cluster prod for namespace(s) batch)"
+      ]
+    },
+    {
+      "address": "aws_eks_addon.prod_vpc_cni",
+      "type": "aws_eks_addon",
+      "translated": false,
+      "fit": "approximate",
+      "targets": [],
+      "notes": [
+        "A managed cluster brings its own DNS, networking and proxy components, so there is nothing to create. Check what runs in the new cluster before adding anything. (add-on vpc-cni v1.18.1-eksbuild.1 of cluster prod)"
+      ]
+    },
+    {
+      "address": "aws_eks_access_entry.prod_admin",
+      "type": "aws_eks_access_entry",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "EKS maps AWS IAM principals to Kubernetes permissions. SKE gives out a kubeconfig (stackit_ske_kubeconfig makes a short-lived admin one) or uses an identity provider (access.idp; the docs list only the type 'stackit'). Write down who needs which permissions and recreate them as Kubernetes RBAC. (access entry for admin of cluster prod)"
+      ]
+    },
+    {
+      "address": "aws_eks_access_policy_association.prod_admin_amazoneksclusteradminpolicy",
+      "type": "aws_eks_access_policy_association",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "EKS access policies are AWS-managed bundles of Kubernetes permissions. Recreate what the principal needs as Kubernetes RBAC. (access policy AmazonEKSClusterAdminPolicy for admin of cluster prod)"
+      ]
+    },
+    {
+      "address": "aws_eks_pod_identity_association.prod_apps_api",
+      "type": "aws_eks_pod_identity_association",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "Pods can no longer take AWS IAM roles. Workloads that call AWS services need other credentials. (pod identity for service account apps/api of cluster prod)"
+      ]
+    },
+    {
+      "address": "aws_eks_identity_provider_config.prod_sso",
+      "type": "aws_eks_identity_provider_config",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "The docs list only the type 'stackit' for access.idp, so an external OIDC provider cannot be configured here. (OIDC identity provider of cluster prod)"
+      ]
+    },
+    {
+      "address": "aws_iam_openid_connect_provider.abcdef0123456789",
+      "type": "aws_iam_openid_connect_provider",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [],
+      "notes": [
+        "This lets pods take AWS IAM roles (IAM roles for service accounts). Nothing like it exists here; workloads that call AWS services need other credentials. (OIDC provider of cluster prod, used for IAM roles for service accounts)"
+      ]
+    },
+    {
+      "address": "aws_autoscaling_group.workers",
+      "type": "aws_autoscaling_group",
+      "translated": false,
+      "fit": "unsupported",
+      "targets": [],
+      "notes": [
+        "No VM auto scaling resource seen. SKE node pools have min/max; otherwise use fixed-size servers."
+      ]
+    },
+    {
+      "address": "aws_lambda_function.resize_images",
+      "type": "aws_lambda_function",
+      "translated": false,
+      "fit": "unsupported",
+      "targets": [],
+      "notes": [
+        "No functions service seen. Repackage as a container (for example on SKE)."
+      ]
+    },
+    {
+      "address": "aws_sqs_queue.jobs",
+      "type": "aws_sqs_queue",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [
+        "stackit_rabbitmq_instance"
+      ],
+      "notes": [
+        "Queue semantics differ; the application must move to AMQP or another queue."
+      ]
+    },
+    {
+      "address": "aws_sns_topic.uploads",
+      "type": "aws_sns_topic",
+      "translated": false,
+      "fit": "redesign",
+      "targets": [
+        "stackit_rabbitmq_instance"
+      ],
+      "notes": [
+        "Pub/sub semantics differ; the application must change."
+      ]
+    },
+    {
+      "address": "aws_dynamodb_table.sessions",
+      "type": "aws_dynamodb_table",
+      "translated": false,
+      "fit": "unsupported",
+      "targets": [],
+      "notes": [
+        "No key-value or DynamoDB-compatible service. MongoDB Flex is the nearest managed option and needs application changes."
+      ]
+    },
+    {
+      "address": "aws_elasticache_replication_group.cache",
+      "type": "aws_elasticache_replication_group",
+      "translated": false,
+      "fit": "planned",
+      "targets": [
+        "stackit_redis_instance",
+        "stackit_valkey_instance"
+      ],
+      "notes": [
+        "Redis and Valkey only; Memcached has no counterpart."
+      ]
+    },
+    {
+      "address": "aws_efs_file_system.fs_1",
+      "type": "aws_efs_file_system",
+      "translated": false,
+      "fit": "planned",
+      "targets": [
+        "stackit_sfs_resource_pool",
+        "stackit_sfs_share"
+      ],
+      "notes": [
+        "NFS file storage; verify protocol and performance features."
+      ]
+    },
+    {
+      "address": "aws_ecr_repository.api",
+      "type": "aws_ecr_repository",
+      "translated": false,
+      "fit": "planned",
+      "targets": [
+        "stackit_containerregistry_artifactory"
+      ],
+      "notes": [
+        "Check what the provider currently exposes for container registries."
+      ]
+    },
+    {
+      "address": "aws_cloudfront_distribution.e1",
+      "type": "aws_cloudfront_distribution",
+      "translated": false,
+      "fit": "planned",
+      "targets": [
+        "stackit_cdn_distribution"
+      ],
+      "notes": [
+        "Approximate: edge behaviours differ."
+      ]
+    }
+  ],
+  "assumptions": [
+    "Machine types are looked up in Terraform with `data \"stackit_machine_type\"` and an exact vCPU and RAM filter. Whether your project offers every shape exactly was not checked.",
+    "Availability zones: names eu01-1, eu01-2, eu01-3 follow the provider docs' examples; check the zones your project can use and set var.availability_zones. AWS zones a, b, c map to its entries in order.",
+    "Networks are standalone `stackit_network` resources. The provider's vpc family is experimental. Whether `routed = true` gives AWS-style VPC-wide routing, and whether it needs a network area, was not confirmed.",
+    "Security groups: STACKIT's default egress behaviour, the `ether_type` values (IPv4/IPv6) and how group-to-group rules behave were taken from the docs/OpenStack conventions, not tested.",
+    "Disks: every AWS volume type maps to performance class `storage_premium_perf1` (the SKE default seen in the docs). Check the available classes for your IOPS needs.",
+    "Labels: AWS tags become STACKIT labels after lower-casing and replacing unusual characters. The API's real label rules were not checked.",
+    "Object storage: all buckets share one credentials group and one access key. Whether a credentials group is scoped per bucket or per project was not checked.",
+    "Load balancers: listener display names (`tcp-443`) and target pool names are lower-cased with dashes; the API's naming rules were not checked. Internet-facing load balancers use an ephemeral address.",
+    "WAF: the conditions of one custom rule are assumed to all have to match (as chained ModSecurity rules), custom rules are written in AWS priority order without knowing whether STACKIT follows the list order, ACTION_ALLOW is assumed to end the evaluation and ACTION_PASS to continue it, and operators are assumed to work as in ModSecurity (for example OPERATOR_STREQ is an exact, case-sensitive match and OPERATOR_IP_MATCH takes a comma-separated list). The docs show only five of the operator, variable, transformation and action names; the others come from STACKIT's SDK.",
+    "WAF: the WAF API is described as an alpha version in the load balancer docs, and quotas limit the number of rules and configurations. Check both before relying on it.",
+    "Kubernetes: cluster and node pool names are written as DNS-style lower-case names from the AWS names. The docs give no length limits for them, so check the plan. The docs warn that plans match node pools by index: always add new pools at the end of the list.",
+    "Kubernetes: private-only API endpoints become network.control_plane.access_scope = \"SNA\", a private preview that the docs say only enabled accounts may use. Node pool machine types come from the same lookup as server types; whether SKE accepts every one of them was not checked.",
+    "DNS: a record set's `name` is written as the full name without a trailing dot (`www.example.com`), following the schema text; the docs example uses a short name. Check the `fqdn` the plan shows. Zone settings such as the contact e-mail, default TTL and SOA timers are left at STACKIT's defaults.",
+    "DNS: the docs name only A and CNAME as record types; A, AAAA, CNAME, MX, TXT, SRV, NS and CAA are assumed to work and anything else is flagged. Whether STACKIT can reserve a public IP for a load balancer and report it as `ip` follows the docs examples, but was not tested.",
+    "Application load balancers: `plan_id` is required and `p10` is a guess from the docs example. The docs do not say in what order rules are tried or whether the longest prefix wins. Rules are written in AWS priority order, each host also gets a copy of the default rule, and the catch-all (host `*`, path prefix `/`) comes last. A rule with no path condition is written with prefix `/`. AWS `/api/*` becomes prefix `/api`, which STACKIT matches on whole path segments, so `/api` itself matches too.",
+    "Application load balancers: `interval_jitter` is required; `0.010s` is the docs example. `web_socket = true` is set on every rule because AWS passes WebSocket upgrades; the docs do not state the default. Whether `external_address` is filled in when `ephemeral_address = true` was not confirmed.",
+    "PostgreSQL: storage class `premium-perf2-stackit`, node types `Single`/`Replica` and user roles [\"login\"] come from the provider docs' examples. The provider notes that `network` and `retention_days` become required after February 2027; both are set.",
+    "The generated code was parsed for syntax only. It has not been run through `tofu validate` or `plan` against a STACKIT project.",
+    "Region: source region eu-central-1 is mapped to STACKIT region eu01. STACKIT regions are in Europe only, so latency and data residency change."
+  ],
+  "scan": {
+    "region": "eu-central-1",
+    "scanned_at": "2026-01-01T00:00:00Z",
+    "areas": [
+      "network",
+      "loadbalancers",
+      "waf",
+      "storage",
+      "database",
+      "dns",
+      "kubernetes",
+      "inventory"
+    ],
+    "not_scanned": [
+      "Every region except eu-central-1.",
+      "Services the scan has no collector for, such as IAM users, roles and policies, KMS keys, Secrets Manager, CloudWatch, API Gateway, Aurora clusters, OpenSearch, MSK, Redshift, Step Functions and SES.",
+      "AWS WAF web ACLs with scope CLOUDFRONT (they live in us-east-1 and protect CloudFront, not load balancers)"
+    ],
+    "problems": [],
+    "skipped": [
+      {
+        "address": "aws_instance.web",
+        "what": "user data",
+        "reason": "it often holds credentials; run the scan with --include-user-data to read it"
+      },
+      {
+        "address": null,
+        "what": "instance i-node",
+        "reason": "it is a node of an EKS node group; the group or cluster is what gets translated"
+      }
+    ],
+    "notes": [
+      "Left out because nothing that was scanned uses them: subnet subnet-default-a, security_group sg-default-main, security_group sg-default-def, vpc vpc-default, internet_gateway igw-default, route_table rtb-default (default VPC pieces and default security groups)"
+    ],
+    "user_data_read": false
+  }
+}

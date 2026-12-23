@@ -1,0 +1,1881 @@
+{
+  "source_provider": "aws",
+  "source_region": "eu-central-1",
+  "nodes": [
+    {
+      "id": "network.vpc.main",
+      "name": "main-vpc",
+      "source": {
+        "provider": "aws",
+        "type": "aws_vpc",
+        "address": "aws_vpc.main",
+        "native_id": "vpc-0a1b2c"
+      },
+      "tags": {
+        "Name": "main-vpc",
+        "env": "prod",
+        "aws:cloudformation:stack-name": "legacy"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "network.vpc",
+      "cidr": "10.0.0.0/16"
+    },
+    {
+      "id": "network.subnet.private_b",
+      "name": "private-b",
+      "source": {
+        "provider": "aws",
+        "type": "aws_subnet",
+        "address": "aws_subnet.private_b",
+        "native_id": "subnet-priv-b"
+      },
+      "tags": {
+        "Name": "private-b"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "network.subnet",
+      "vpc": "network.vpc.main",
+      "cidr": "10.0.2.0/24",
+      "zone": "eu-central-1b",
+      "auto_public_ip": false
+    },
+    {
+      "id": "network.subnet.public_a",
+      "name": "public-a",
+      "source": {
+        "provider": "aws",
+        "type": "aws_subnet",
+        "address": "aws_subnet.public_a",
+        "native_id": "subnet-pub-a"
+      },
+      "tags": {
+        "Name": "public-a"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "network.subnet",
+      "vpc": "network.vpc.main",
+      "cidr": "10.0.1.0/24",
+      "zone": "eu-central-1a",
+      "auto_public_ip": true
+    },
+    {
+      "id": "network.firewall.alb",
+      "name": "alb",
+      "source": {
+        "provider": "aws",
+        "type": "aws_security_group",
+        "address": "aws_security_group.alb",
+        "native_id": "sg-alb"
+      },
+      "tags": {
+        "Name": "alb"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "network.firewall",
+      "vpc": "network.vpc.main",
+      "description": "site load balancer",
+      "stateful": true,
+      "rules": [
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 443,
+          "port_max": 443,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "203.0.113.0/24",
+          "remote_group": null,
+          "description": "offices"
+        },
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 443,
+          "port_max": 443,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "198.51.100.7/32",
+          "remote_group": null,
+          "description": "offices"
+        },
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 80,
+          "port_max": 80,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "203.0.113.0/24",
+          "remote_group": null,
+          "description": "offices"
+        },
+        {
+          "direction": "egress",
+          "protocol": "all",
+          "port_min": null,
+          "port_max": null,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "0.0.0.0/0",
+          "remote_group": null,
+          "description": null
+        }
+      ]
+    },
+    {
+      "id": "network.firewall.db",
+      "name": "db-sg",
+      "source": {
+        "provider": "aws",
+        "type": "aws_security_group",
+        "address": "aws_security_group.db",
+        "native_id": "sg-db"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "network.firewall",
+      "vpc": "network.vpc.main",
+      "description": "Database access",
+      "stateful": true,
+      "rules": [
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 5432,
+          "port_max": 5432,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": null,
+          "remote_group": "network.firewall.web",
+          "description": "postgres from web tier"
+        },
+        {
+          "direction": "ingress",
+          "protocol": "icmp",
+          "port_min": null,
+          "port_max": null,
+          "icmp_type": 8,
+          "icmp_code": 0,
+          "remote_cidr": "10.0.0.0/16",
+          "remote_group": null,
+          "description": "ping from VPC"
+        },
+        {
+          "direction": "egress",
+          "protocol": "all",
+          "port_min": null,
+          "port_max": null,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "0.0.0.0/0",
+          "remote_group": null,
+          "description": "all out"
+        }
+      ]
+    },
+    {
+      "id": "network.firewall.web",
+      "name": "web-sg",
+      "source": {
+        "provider": "aws",
+        "type": "aws_security_group",
+        "address": "aws_security_group.web",
+        "native_id": "sg-web"
+      },
+      "tags": {
+        "Name": "web-sg"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "network.firewall",
+      "vpc": "network.vpc.main",
+      "description": "Web tier",
+      "stateful": true,
+      "rules": [
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 443,
+          "port_max": 443,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "0.0.0.0/0",
+          "remote_group": null,
+          "description": "https"
+        },
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 443,
+          "port_max": 443,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "::/0",
+          "remote_group": null,
+          "description": "https"
+        },
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 80,
+          "port_max": 80,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "0.0.0.0/0",
+          "remote_group": null,
+          "description": "http"
+        },
+        {
+          "direction": "ingress",
+          "protocol": "tcp",
+          "port_min": 22,
+          "port_max": 22,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "10.0.0.0/16",
+          "remote_group": null,
+          "description": "ssh from inside"
+        },
+        {
+          "direction": "egress",
+          "protocol": "all",
+          "port_min": null,
+          "port_max": null,
+          "icmp_type": null,
+          "icmp_code": null,
+          "remote_cidr": "0.0.0.0/0",
+          "remote_group": null,
+          "description": null
+        }
+      ]
+    },
+    {
+      "id": "compute.keypair.deploy",
+      "name": "deploy-key",
+      "source": {
+        "provider": "aws",
+        "type": "aws_key_pair",
+        "address": "aws_key_pair.deploy",
+        "native_id": "deploy-key"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "compute.keypair",
+      "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleExample deploy@example"
+    },
+    {
+      "id": "compute.vm.app",
+      "name": "app-1",
+      "source": {
+        "provider": "aws",
+        "type": "aws_instance",
+        "address": "aws_instance.app",
+        "native_id": "i-app"
+      },
+      "tags": {
+        "Name": "app-1"
+      },
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "Security groups sg-default-unknown are not in the state (default or shared groups?); they were not translated."
+        },
+        {
+          "fit": "redesign",
+          "message": "IAM instance profile 'app-profile' has no STACKIT equivalent. Work out what the instance needs to access and use a service account or secrets instead."
+        }
+      ],
+      "extras": {
+        "unresolved_security_groups": [
+          "sg-default-unknown"
+        ],
+        "iam_instance_profile": "app-profile"
+      },
+      "kind": "compute.vm",
+      "instance_type": "m5.large",
+      "image": "ami-0abcd1234",
+      "vcpus": 2,
+      "memory_gb": 8.0,
+      "burstable": false,
+      "subnet": "network.subnet.private_b",
+      "firewalls": [
+        "network.firewall.web"
+      ],
+      "key_pair": "compute.keypair.deploy",
+      "zone": "eu-central-1b",
+      "user_data": null,
+      "root_disk_gb": 20,
+      "root_disk_type": "gp2",
+      "public_ip": "none"
+    },
+    {
+      "id": "compute.vm.gpu",
+      "name": "gpu-1",
+      "source": {
+        "provider": "aws",
+        "type": "aws_instance",
+        "address": "aws_instance.gpu",
+        "native_id": "i-gpu"
+      },
+      "tags": {
+        "Name": "gpu-1"
+      },
+      "issues": [
+        {
+          "fit": "redesign",
+          "message": "Instance type 'p3.2xlarge' is not in the sizing table, so no machine type could be chosen."
+        }
+      ],
+      "extras": {},
+      "kind": "compute.vm",
+      "instance_type": "p3.2xlarge",
+      "image": "ami-0gpu",
+      "vcpus": null,
+      "memory_gb": null,
+      "burstable": false,
+      "subnet": "network.subnet.private_b",
+      "firewalls": [
+        "network.firewall.web"
+      ],
+      "key_pair": null,
+      "zone": "eu-central-1b",
+      "user_data": null,
+      "root_disk_gb": 200,
+      "root_disk_type": "gp3",
+      "public_ip": "none"
+    },
+    {
+      "id": "compute.vm.web",
+      "name": "web-1",
+      "source": {
+        "provider": "aws",
+        "type": "aws_instance",
+        "address": "aws_instance.web",
+        "native_id": "i-web"
+      },
+      "tags": {
+        "Name": "web-1",
+        "team": "Platform Team"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "compute.vm",
+      "instance_type": "t3.medium",
+      "image": "ami-0abcd1234",
+      "vcpus": 2,
+      "memory_gb": 4.0,
+      "burstable": true,
+      "subnet": "network.subnet.public_a",
+      "firewalls": [
+        "network.firewall.web"
+      ],
+      "key_pair": "compute.keypair.deploy",
+      "zone": "eu-central-1a",
+      "user_data": "#!/bin/bash\nyum install -y nginx\nsystemctl enable --now nginx\necho 'price is ${price}' > /var/www/price.txt\n",
+      "root_disk_gb": 30,
+      "root_disk_type": "gp3",
+      "public_ip": "static"
+    },
+    {
+      "id": "storage.volume.app_dev_sdf",
+      "name": "app-1-sdf",
+      "source": {
+        "provider": "aws",
+        "type": "aws_instance.ebs_block_device",
+        "address": "aws_instance.app.ebs_block_device[\"/dev/sdf\"]",
+        "native_id": null
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "storage.volume",
+      "size_gb": 100,
+      "volume_type": "gp3",
+      "zone": "eu-central-1b",
+      "encrypted": false,
+      "from_snapshot": null,
+      "attached_to": "compute.vm.app",
+      "device": "/dev/sdf"
+    },
+    {
+      "id": "storage.volume.data",
+      "name": "web-data",
+      "source": {
+        "provider": "aws",
+        "type": "aws_ebs_volume",
+        "address": "aws_ebs_volume.data",
+        "native_id": "vol-data"
+      },
+      "tags": {
+        "Name": "web-data"
+      },
+      "issues": [],
+      "extras": {
+        "iops": 3000
+      },
+      "kind": "storage.volume",
+      "size_gb": 200,
+      "volume_type": "gp3",
+      "zone": "eu-central-1a",
+      "encrypted": true,
+      "from_snapshot": null,
+      "attached_to": "compute.vm.web",
+      "device": "/dev/sdg"
+    },
+    {
+      "id": "storage.volume.restore",
+      "name": "restored",
+      "source": {
+        "provider": "aws",
+        "type": "aws_ebs_volume",
+        "address": "aws_ebs_volume.restore",
+        "native_id": "vol-restore"
+      },
+      "tags": {
+        "Name": "restored"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "storage.volume",
+      "size_gb": 50,
+      "volume_type": "gp2",
+      "zone": "eu-central-1b",
+      "encrypted": false,
+      "from_snapshot": "snap-0123",
+      "attached_to": null,
+      "device": null
+    },
+    {
+      "id": "storage.bucket.assets",
+      "name": "acme-assets",
+      "source": {
+        "provider": "aws",
+        "type": "aws_s3_bucket",
+        "address": "aws_s3_bucket.assets",
+        "native_id": "acme-assets"
+      },
+      "tags": {
+        "Name": "assets",
+        "owner": "web"
+      },
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "Versioning is enabled on the AWS bucket. No versioning setting was found in the STACKIT provider docs; check whether the service offers it."
+        },
+        {
+          "fit": "approximate",
+          "message": "Lifecycle rules (expiry, transitions) are not translated; check the service for an equivalent or expire objects from the application."
+        },
+        {
+          "fit": "redesign",
+          "message": "A bucket policy (JSON) does not translate. STACKIT access is through credentials groups; decide who needs which access."
+        },
+        {
+          "fit": "approximate",
+          "message": "The bucket uses SSE-KMS; the KMS key does not carry over. Check how STACKIT encrypts object data at rest."
+        },
+        {
+          "fit": "approximate",
+          "message": "2 object(s) are managed as Terraform resources and were not translated. Copy bucket data with a tool such as rclone."
+        }
+      ],
+      "extras": {
+        "objects_in_terraform": 2
+      },
+      "kind": "storage.bucket",
+      "object_lock": false
+    },
+    {
+      "id": "storage.bucket.audit",
+      "name": "acme-audit",
+      "source": {
+        "provider": "aws",
+        "type": "aws_s3_bucket",
+        "address": "aws_s3_bucket.audit",
+        "native_id": "acme-audit"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "storage.bucket",
+      "object_lock": true
+    },
+    {
+      "id": "network.loadbalancer.front",
+      "name": "front",
+      "source": {
+        "provider": "aws",
+        "type": "aws_lb",
+        "address": "aws_lb.front",
+        "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/net/front/abc"
+      },
+      "tags": {
+        "Name": "front"
+      },
+      "issues": [
+        {
+          "fit": "redesign",
+          "message": "Listener on port 443 terminates TLS with an ACM certificate. The STACKIT layer-4 load balancer only passes TLS through, so the backends must terminate TLS themselves."
+        }
+      ],
+      "extras": {},
+      "kind": "network.loadbalancer",
+      "internal": false,
+      "subnets": [
+        "network.subnet.public_a"
+      ],
+      "static_ips": true,
+      "listeners": [
+        {
+          "port": 443,
+          "protocol": "tls",
+          "target_group": "web-tg"
+        },
+        {
+          "port": 80,
+          "protocol": "tcp",
+          "target_group": "web-tg"
+        }
+      ],
+      "target_groups": [
+        {
+          "name": "web-tg",
+          "port": 8080,
+          "protocol": "tcp",
+          "health_check": {
+            "protocol": "http",
+            "port": null,
+            "path": "/health",
+            "matcher": "200-399",
+            "interval_s": 10,
+            "timeout_s": 5,
+            "healthy_threshold": 3,
+            "unhealthy_threshold": 3
+          },
+          "sticky_source_ip": true,
+          "sticky_cookie": null,
+          "targets": [
+            {
+              "vm": "compute.vm.web",
+              "ip": null,
+              "port": 8080
+            },
+            {
+              "vm": "compute.vm.app",
+              "ip": null,
+              "port": 8080
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "network.alb.site",
+      "name": "site",
+      "source": {
+        "provider": "aws",
+        "type": "aws_lb",
+        "address": "aws_lb.site",
+        "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def"
+      },
+      "tags": {
+        "Name": "site",
+        "team": "web"
+      },
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "Idle timeout is 120s on AWS. No timeout setting was found for the STACKIT application load balancer; check its default if you have long-lived connections."
+        },
+        {
+          "fit": "approximate",
+          "message": "Access logs to S3 are enabled. STACKIT sends logs to an observability instance instead (options.observability.logs needs a credential and push URL); that is not generated."
+        },
+        {
+          "fit": "approximate",
+          "message": "Deletion protection is on. The STACKIT resource has no such setting; add `lifecycle { prevent_destroy = true }` yourself."
+        },
+        {
+          "fit": "approximate",
+          "message": "TLS policy 'ELBSecurityPolicy-TLS13-1-2-2021-06' is not translated. No TLS version or cipher setting was found for the STACKIT application load balancer; check its defaults against your requirements."
+        },
+        {
+          "fit": "approximate",
+          "message": "Target group 'api-tg' uses HTTP/2 to its targets; the STACKIT resource has no such setting."
+        },
+        {
+          "fit": "approximate",
+          "message": "Target group 'api-tg' balances by 'least_outstanding_requests'; no algorithm setting was found, so expect the default."
+        }
+      ],
+      "extras": {},
+      "kind": "network.alb",
+      "internal": false,
+      "subnets": [
+        "network.subnet.public_a",
+        "network.subnet.private_b"
+      ],
+      "firewalls": [
+        "network.firewall.alb"
+      ],
+      "listeners": [
+        {
+          "port": 443,
+          "protocol": "https",
+          "certificates": [
+            "arn:aws:acm:eu-central-1:123456789012:certificate/aaaa-1111",
+            "arn:aws:acm:eu-central-1:123456789012:certificate/bbbb-2222"
+          ],
+          "default": {
+            "source": {
+              "provider": "aws",
+              "type": "aws_lb_listener",
+              "address": "aws_lb_listener.site_https",
+              "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1"
+            },
+            "priority": null,
+            "hosts": [],
+            "paths": [],
+            "headers": [],
+            "queries": [],
+            "methods": [],
+            "source_cidrs": [],
+            "action": "forward",
+            "forward_to": [
+              {
+                "target_group": "site-tg",
+                "weight": 1
+              }
+            ],
+            "requires_auth": false,
+            "detail": null
+          },
+          "routes": [
+            {
+              "source": {
+                "provider": "aws",
+                "type": "aws_lb_listener_rule",
+                "address": "aws_lb_listener_rule.api",
+                "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r1"
+              },
+              "priority": 10,
+              "hosts": [
+                "api.example.com"
+              ],
+              "paths": [
+                "/v1/*"
+              ],
+              "headers": [],
+              "queries": [],
+              "methods": [],
+              "source_cidrs": [],
+              "action": "forward",
+              "forward_to": [
+                {
+                  "target_group": "api-tg",
+                  "weight": 1
+                }
+              ],
+              "requires_auth": false,
+              "detail": null
+            },
+            {
+              "source": {
+                "provider": "aws",
+                "type": "aws_lb_listener_rule",
+                "address": "aws_lb_listener_rule.canary",
+                "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r2"
+              },
+              "priority": 20,
+              "hosts": [],
+              "paths": [],
+              "headers": [
+                {
+                  "name": "X-Canary",
+                  "values": [
+                    "1",
+                    "true"
+                  ]
+                }
+              ],
+              "queries": [],
+              "methods": [],
+              "source_cidrs": [],
+              "action": "forward",
+              "forward_to": [
+                {
+                  "target_group": "site-tg",
+                  "weight": 90
+                },
+                {
+                  "target_group": "api-tg",
+                  "weight": 10
+                }
+              ],
+              "requires_auth": false,
+              "detail": null
+            },
+            {
+              "source": {
+                "provider": "aws",
+                "type": "aws_lb_listener_rule",
+                "address": "aws_lb_listener_rule.admin",
+                "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r3"
+              },
+              "priority": 30,
+              "hosts": [],
+              "paths": [
+                "/admin/*"
+              ],
+              "headers": [],
+              "queries": [],
+              "methods": [],
+              "source_cidrs": [],
+              "action": "forward",
+              "forward_to": [
+                {
+                  "target_group": "site-tg",
+                  "weight": 1
+                }
+              ],
+              "requires_auth": true,
+              "detail": null
+            },
+            {
+              "source": {
+                "provider": "aws",
+                "type": "aws_lb_listener_rule",
+                "address": "aws_lb_listener_rule.maintenance",
+                "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1/r4"
+              },
+              "priority": 40,
+              "hosts": [],
+              "paths": [
+                "/maintenance"
+              ],
+              "headers": [],
+              "queries": [],
+              "methods": [],
+              "source_cidrs": [],
+              "action": "respond",
+              "forward_to": [],
+              "requires_auth": false,
+              "detail": "fixed response 503 (text/plain)"
+            }
+          ],
+          "source": {
+            "provider": "aws",
+            "type": "aws_lb_listener",
+            "address": "aws_lb_listener.site_https",
+            "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l1"
+          }
+        },
+        {
+          "port": 80,
+          "protocol": "http",
+          "certificates": [],
+          "default": {
+            "source": {
+              "provider": "aws",
+              "type": "aws_lb_listener",
+              "address": "aws_lb_listener.site_http",
+              "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l2"
+            },
+            "priority": null,
+            "hosts": [],
+            "paths": [],
+            "headers": [],
+            "queries": [],
+            "methods": [],
+            "source_cidrs": [],
+            "action": "redirect",
+            "forward_to": [],
+            "requires_auth": false,
+            "detail": "redirect (HTTP 301) protocol=HTTPS port=443"
+          },
+          "routes": [],
+          "source": {
+            "provider": "aws",
+            "type": "aws_lb_listener",
+            "address": "aws_lb_listener.site_http",
+            "native_id": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/site/def/l2"
+          }
+        }
+      ],
+      "target_groups": [
+        {
+          "name": "site-tg",
+          "port": 80,
+          "protocol": "http",
+          "health_check": {
+            "protocol": "http",
+            "port": null,
+            "path": "/healthz",
+            "matcher": "200",
+            "interval_s": 15,
+            "timeout_s": 5,
+            "healthy_threshold": 3,
+            "unhealthy_threshold": 3
+          },
+          "sticky_source_ip": false,
+          "sticky_cookie": {
+            "kind": "generated",
+            "name": null,
+            "ttl_s": 3600
+          },
+          "targets": [
+            {
+              "vm": "compute.vm.web",
+              "ip": null,
+              "port": 80
+            }
+          ]
+        },
+        {
+          "name": "api-tg",
+          "port": 8443,
+          "protocol": "https",
+          "health_check": {
+            "protocol": "https",
+            "port": null,
+            "path": "/status",
+            "matcher": "200,204",
+            "interval_s": 30,
+            "timeout_s": 5,
+            "healthy_threshold": 5,
+            "unhealthy_threshold": 2
+          },
+          "sticky_source_ip": false,
+          "sticky_cookie": null,
+          "targets": [
+            {
+              "vm": "compute.vm.app",
+              "ip": null,
+              "port": 8443
+            }
+          ]
+        }
+      ],
+      "certificates": [
+        {
+          "arn": "arn:aws:acm:eu-central-1:123456789012:certificate/aaaa-1111",
+          "domain": "site.example.com",
+          "alt_names": [
+            "www.site.example.com"
+          ],
+          "managed": true
+        },
+        {
+          "arn": "arn:aws:acm:eu-central-1:123456789012:certificate/bbbb-2222",
+          "domain": "shop.example.org",
+          "alt_names": [],
+          "managed": false
+        }
+      ],
+      "waf": "network.waf.site"
+    },
+    {
+      "id": "network.waf.site",
+      "name": "site-acl",
+      "source": {
+        "provider": "aws",
+        "type": "aws_wafv2_web_acl",
+        "address": "aws_wafv2_web_acl.site",
+        "native_id": "arn:aws:wafv2:eu-central-1:123456789012:regional/webacl/site-acl/w1"
+      },
+      "tags": {
+        "team": "web"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "network.waf",
+      "scope": "regional",
+      "default_action": "allow",
+      "rules": [
+        {
+          "name": "block-bad-networks",
+          "priority": 1,
+          "action": "block",
+          "alternatives": [
+            [
+              {
+                "field": "client_ip",
+                "name": null,
+                "op": "in_ips",
+                "value": "198.51.100.0/24,203.0.113.7/32",
+                "transforms": []
+              }
+            ]
+          ],
+          "dropped": [],
+          "custom_response": false
+        },
+        {
+          "name": "admin-only-from-office",
+          "priority": 2,
+          "action": "block",
+          "alternatives": [],
+          "dropped": [
+            "it negates a condition (NOT); conditions of the STACKIT WAF have no negation"
+          ],
+          "custom_response": false
+        },
+        {
+          "name": "rate-limit",
+          "priority": 3,
+          "action": "block",
+          "alternatives": [],
+          "dropped": [
+            "it limits the request rate (1000 per 300s)"
+          ],
+          "custom_response": false
+        },
+        {
+          "name": "allow-health-check",
+          "priority": 5,
+          "action": "allow",
+          "alternatives": [
+            [
+              {
+                "field": "path",
+                "name": null,
+                "op": "equals",
+                "value": "/healthz",
+                "transforms": []
+              }
+            ]
+          ],
+          "dropped": [],
+          "custom_response": false
+        },
+        {
+          "name": "block-large-uploads",
+          "priority": 20,
+          "action": "block",
+          "alternatives": [
+            [
+              {
+                "field": "method",
+                "name": null,
+                "op": "equals",
+                "value": "POST",
+                "transforms": []
+              },
+              {
+                "field": "body",
+                "name": null,
+                "op": "size_gt",
+                "value": "8192",
+                "transforms": []
+              }
+            ]
+          ],
+          "dropped": [],
+          "custom_response": false
+        },
+        {
+          "name": "block-scanners",
+          "priority": 30,
+          "action": "block",
+          "alternatives": [
+            [
+              {
+                "field": "header",
+                "name": "user-agent",
+                "op": "contains",
+                "value": "sqlmap",
+                "transforms": [
+                  "lowercase"
+                ]
+              }
+            ],
+            [
+              {
+                "field": "header",
+                "name": "user-agent",
+                "op": "contains",
+                "value": "nikto",
+                "transforms": [
+                  "lowercase"
+                ]
+              }
+            ]
+          ],
+          "dropped": [
+            "it matches countries (XX)"
+          ],
+          "custom_response": false
+        },
+        {
+          "name": "block-traversal",
+          "priority": 35,
+          "action": "block",
+          "alternatives": [
+            [
+              {
+                "field": "query",
+                "name": null,
+                "op": "contains",
+                "value": "../",
+                "transforms": [
+                  "url_decode"
+                ]
+              }
+            ]
+          ],
+          "dropped": [],
+          "custom_response": false
+        },
+        {
+          "name": "block-debug-header",
+          "priority": 36,
+          "action": "block",
+          "alternatives": [
+            [
+              {
+                "field": "header",
+                "name": "x-debug",
+                "op": "equals",
+                "value": "1",
+                "transforms": []
+              }
+            ]
+          ],
+          "dropped": [],
+          "custom_response": true
+        },
+        {
+          "name": "challenge-login",
+          "priority": 40,
+          "action": "captcha",
+          "alternatives": [
+            [
+              {
+                "field": "path",
+                "name": null,
+                "op": "starts_with",
+                "value": "/login",
+                "transforms": []
+              }
+            ]
+          ],
+          "dropped": [],
+          "custom_response": false
+        },
+        {
+          "name": "watch-api",
+          "priority": 50,
+          "action": "count",
+          "alternatives": [
+            [
+              {
+                "field": "path",
+                "name": null,
+                "op": "starts_with",
+                "value": "/api/v2",
+                "transforms": []
+              }
+            ]
+          ],
+          "dropped": [],
+          "custom_response": false
+        }
+      ],
+      "managed_groups": [
+        {
+          "name": "AWSManagedRulesCommonRuleSet",
+          "vendor": "AWS",
+          "priority": 10,
+          "counting": false,
+          "overrides": [],
+          "scoped": false
+        },
+        {
+          "name": "AWSManagedRulesSQLiRuleSet",
+          "vendor": "AWS",
+          "priority": 11,
+          "counting": true,
+          "overrides": [],
+          "scoped": false
+        },
+        {
+          "name": "AWSManagedRulesAmazonIpReputationList",
+          "vendor": "AWS",
+          "priority": 12,
+          "counting": false,
+          "overrides": [],
+          "scoped": false
+        }
+      ],
+      "attached_to": [
+        "network.alb.site"
+      ],
+      "logging": true
+    },
+    {
+      "id": "data.postgres.main",
+      "name": "main-db",
+      "source": {
+        "provider": "aws",
+        "type": "aws_db_instance",
+        "address": "aws_db_instance.main",
+        "native_id": "db-ABCDEF"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "data.postgres",
+      "version": "15.4",
+      "instance_class": "db.m5.large",
+      "vcpus": 2,
+      "memory_gb": 8.0,
+      "storage_gb": 100,
+      "storage_type": "gp3",
+      "multi_az": true,
+      "backup_retention_days": 7,
+      "backup_window": "03:30-04:30",
+      "port": 5432,
+      "username": "appadmin",
+      "db_name": "appdb",
+      "firewalls": [
+        "network.firewall.db"
+      ],
+      "publicly_accessible": false
+    },
+    {
+      "id": "network.dns_zone.main",
+      "name": "example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_zone",
+        "address": "aws_route53_zone.main",
+        "native_id": "Z0PUBLIC1"
+      },
+      "tags": {
+        "team": "web"
+      },
+      "issues": [],
+      "extras": {},
+      "kind": "network.dns_zone",
+      "dns_name": "example.com",
+      "description": null
+    },
+    {
+      "id": "network.dns_record.apex",
+      "name": "example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.apex",
+        "native_id": "Z0PUBLIC1_example.com_A"
+      },
+      "tags": {},
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "The alias evaluated the health of its target. STACKIT DNS does not check the load balancer, so unhealthy targets are no longer taken out of the answer."
+        }
+      ],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "example.com",
+      "record_type": "A",
+      "ttl": 0,
+      "values": [],
+      "alias_to": "network.alb.site",
+      "refs": {}
+    },
+    {
+      "id": "network.dns_record.api",
+      "name": "api.example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.api",
+        "native_id": "Z0PUBLIC1_api.example.com_A"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "api.example.com",
+      "record_type": "A",
+      "ttl": 300,
+      "values": [
+        "3.120.1.1"
+      ],
+      "alias_to": null,
+      "refs": {
+        "3.120.1.1": "compute.vm.web"
+      }
+    },
+    {
+      "id": "network.dns_record.assets",
+      "name": "assets.example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.assets",
+        "native_id": "Z0PUBLIC1_assets.example.com_CNAME"
+      },
+      "tags": {},
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "It points at acme-assets.s3.eu-central-1.amazonaws.com, which is hosted by AWS. The record is copied as it is and will keep pointing at AWS after the switch."
+        }
+      ],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "assets.example.com",
+      "record_type": "CNAME",
+      "ttl": 300,
+      "values": [
+        "acme-assets.s3.eu-central-1.amazonaws.com"
+      ],
+      "alias_to": null,
+      "refs": {}
+    },
+    {
+      "id": "network.dns_record.mx",
+      "name": "example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.mx",
+        "native_id": "Z0PUBLIC1_example.com_MX"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "example.com",
+      "record_type": "MX",
+      "ttl": 3600,
+      "values": [
+        "10 mail.example.com",
+        "20 mail2.example.com"
+      ],
+      "alias_to": null,
+      "refs": {}
+    },
+    {
+      "id": "network.dns_record.spf",
+      "name": "example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.spf",
+        "native_id": "Z0PUBLIC1_example.com_TXT"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "example.com",
+      "record_type": "TXT",
+      "ttl": 300,
+      "values": [
+        "\"v=spf1 include:_spf.example.net -all\""
+      ],
+      "alias_to": null,
+      "refs": {}
+    },
+    {
+      "id": "network.dns_record.status",
+      "name": "status.example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.status",
+        "native_id": "Z0PUBLIC1_status.example.com_CNAME"
+      },
+      "tags": {},
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "A Route 53 health check was attached to this record. STACKIT DNS has no health checks, so it is not translated."
+        }
+      ],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "status.example.com",
+      "record_type": "CNAME",
+      "ttl": 60,
+      "values": [
+        "status.hosted.example.net"
+      ],
+      "alias_to": null,
+      "refs": {}
+    },
+    {
+      "id": "network.dns_record.tcp",
+      "name": "tcp.example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.tcp",
+        "native_id": "Z0PUBLIC1_tcp.example.com_CNAME"
+      },
+      "tags": {},
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "This CNAME pointed at the AWS load balancer's DNS name. The STACKIT load balancer is reached by IP address, so it became an A record."
+        }
+      ],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "tcp.example.com",
+      "record_type": "A",
+      "ttl": 60,
+      "values": [],
+      "alias_to": "network.loadbalancer.front",
+      "refs": {}
+    },
+    {
+      "id": "network.dns_record.www",
+      "name": "www.example.com",
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.www",
+        "native_id": "Z0PUBLIC1_www.example.com_CNAME"
+      },
+      "tags": {},
+      "issues": [],
+      "extras": {},
+      "kind": "network.dns_record",
+      "zone": "network.dns_zone.main",
+      "fqdn": "www.example.com",
+      "record_type": "CNAME",
+      "ttl": 300,
+      "values": [
+        "example.com"
+      ],
+      "alias_to": null,
+      "refs": {}
+    },
+    {
+      "id": "compute.k8s.internal",
+      "name": "internal-tools",
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_cluster",
+        "address": "aws_eks_cluster.internal",
+        "native_id": "internal-tools"
+      },
+      "tags": {},
+      "issues": [
+        {
+          "fit": "redesign",
+          "message": "EKS Auto Mode creates and sizes the nodes itself, so the state has no node groups to copy. Size the placeholder node pool yourself."
+        }
+      ],
+      "extras": {},
+      "kind": "compute.k8s",
+      "version": "1.29",
+      "public_endpoint": false,
+      "private_endpoint": true,
+      "public_cidrs": [
+        "0.0.0.0/0"
+      ],
+      "subnets": [
+        "network.subnet.private_b"
+      ],
+      "node_pools": []
+    },
+    {
+      "id": "compute.k8s.platform",
+      "name": "platform",
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_cluster",
+        "address": "aws_eks_cluster.platform",
+        "native_id": "platform"
+      },
+      "tags": {
+        "team": "platform"
+      },
+      "issues": [
+        {
+          "fit": "approximate",
+          "message": "The service range 172.20.0.0/16 cannot be chosen: STACKIT reports the pod ranges (pod_address_ranges) as read-only. Anything that depended on these addresses has to change."
+        },
+        {
+          "fit": "approximate",
+          "message": "Control plane logs (api, audit) went to CloudWatch. STACKIT can forward the audit log to a Telemetry Router (audit.enabled), but the docs call that a private preview limited to enabled accounts, so it is not generated."
+        },
+        {
+          "fit": "redesign",
+          "message": "Kubernetes secrets were encrypted with a customer-managed KMS key. No such setting was found in the STACKIT provider; ask STACKIT how secrets are protected in the cluster's data store before you rely on it."
+        }
+      ],
+      "extras": {},
+      "kind": "compute.k8s",
+      "version": "1.30",
+      "public_endpoint": true,
+      "private_endpoint": true,
+      "public_cidrs": [
+        "203.0.113.0/24"
+      ],
+      "subnets": [
+        "network.subnet.public_a",
+        "network.subnet.private_b"
+      ],
+      "node_pools": [
+        {
+          "name": "general",
+          "source": {
+            "provider": "aws",
+            "type": "aws_eks_node_group",
+            "address": "aws_eks_node_group.general",
+            "native_id": "platform:general"
+          },
+          "instance_types": [
+            "m5.large",
+            "m5a.large"
+          ],
+          "vcpus": 2,
+          "memory_gb": 8.0,
+          "burstable": false,
+          "min_size": 2,
+          "max_size": 6,
+          "desired_size": 3,
+          "disk_gb": 50,
+          "labels": {
+            "workload": "general"
+          },
+          "taints": [],
+          "zones": [
+            "eu-central-1a",
+            "eu-central-1b"
+          ],
+          "max_unavailable": 1,
+          "issues": [
+            {
+              "fit": "approximate",
+              "message": "The node group allowed several instance types (m5.large, m5a.large). A node pool has one machine type, so only m5.large is used."
+            },
+            {
+              "fit": "approximate",
+              "message": "AMI type AL2023_x86_64_STANDARD: STACKIT nodes run Flatcar Linux, the provider's default os_name. Anything installed on the nodes themselves does not carry over."
+            },
+            {
+              "fit": "approximate",
+              "message": "The desired size 3 is not set. The pool is created with its minimum (2) and the autoscaler works within 2 to 6."
+            }
+          ]
+        },
+        {
+          "name": "batch",
+          "source": {
+            "provider": "aws",
+            "type": "aws_eks_node_group",
+            "address": "aws_eks_node_group.batch",
+            "native_id": "platform:batch"
+          },
+          "instance_types": [
+            "c5.xlarge"
+          ],
+          "vcpus": 4,
+          "memory_gb": 8.0,
+          "burstable": false,
+          "min_size": 0,
+          "max_size": 10,
+          "desired_size": 0,
+          "disk_gb": null,
+          "labels": {
+            "workload": "batch"
+          },
+          "taints": [
+            {
+              "key": "dedicated",
+              "value": "batch",
+              "effect": "NoSchedule"
+            }
+          ],
+          "zones": [
+            "eu-central-1b"
+          ],
+          "max_unavailable": null,
+          "issues": [
+            {
+              "fit": "approximate",
+              "message": "AMI type AL2023_x86_64_STANDARD: STACKIT nodes run Flatcar Linux, the provider's default os_name. Anything installed on the nodes themselves does not carry over."
+            },
+            {
+              "fit": "approximate",
+              "message": "Spot capacity was used. No spot or preemptible option was found in the provider, so the nodes are regular ones and cost more."
+            },
+            {
+              "fit": "approximate",
+              "message": "The node group may scale to zero. The provider docs do not say whether a STACKIT pool may have a minimum of 0."
+            }
+          ]
+        },
+        {
+          "name": "gpu",
+          "source": {
+            "provider": "aws",
+            "type": "aws_eks_node_group",
+            "address": "aws_eks_node_group.gpu",
+            "native_id": "platform:gpu"
+          },
+          "instance_types": [
+            "g5.xlarge"
+          ],
+          "vcpus": null,
+          "memory_gb": null,
+          "burstable": false,
+          "min_size": 1,
+          "max_size": 2,
+          "desired_size": 1,
+          "disk_gb": null,
+          "labels": {},
+          "taints": [],
+          "zones": [
+            "eu-central-1b"
+          ],
+          "max_unavailable": null,
+          "issues": [
+            {
+              "fit": "redesign",
+              "message": "Instance type 'g5.xlarge' is not in the sizing table, so no machine type could be chosen. Set the variable that stands for it."
+            },
+            {
+              "fit": "approximate",
+              "message": "AMI type AL2_x86_64_GPU: STACKIT nodes run Flatcar Linux, the provider's default os_name. Anything installed on the nodes themselves does not carry over."
+            },
+            {
+              "fit": "redesign",
+              "message": "These are accelerator nodes. Pick a STACKIT machine type with a GPU and check that its drivers are available."
+            },
+            {
+              "fit": "approximate",
+              "message": "SSH access to the nodes (remote_access) is not translated."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unmapped": [
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_node_group",
+        "address": "aws_eks_node_group.legacy_windows",
+        "native_id": "platform:legacy_windows"
+      },
+      "reason": "node group 'legacy_windows' runs Windows (AMI type WINDOWS_CORE_2022_x86_64)",
+      "hint_key": "aws_eks_node_group:windows"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.ns",
+        "native_id": "Z0PUBLIC1_example.com_NS"
+      },
+      "reason": "the zone's own SOA and NS records",
+      "hint_key": "aws_route53_record:apex"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.cert",
+        "native_id": "Z0PUBLIC1__a1b2.example.com_CNAME"
+      },
+      "reason": "it only validates an AWS certificate",
+      "hint_key": "aws_route53_record:acm-validation"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.cdn",
+        "native_id": "Z0PUBLIC1_cdn.example.com_A"
+      },
+      "reason": "alias to a CloudFront distribution (d111111abcdef8.cloudfront.net)",
+      "hint_key": "aws_route53_record:alias"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.shop_blue",
+        "native_id": "Z0PUBLIC1_shop.example.com_A_blue"
+      },
+      "reason": "weighted routing (set identifier 'blue')",
+      "hint_key": "aws_route53_record:policy"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_record",
+        "address": "aws_route53_record.shop_green",
+        "native_id": "Z0PUBLIC1_shop.example.com_A_green"
+      },
+      "reason": "weighted routing (set identifier 'green')",
+      "hint_key": "aws_route53_record:policy"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_internet_gateway",
+        "address": "aws_internet_gateway.main",
+        "native_id": "igw-01"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_nat_gateway",
+        "address": "aws_nat_gateway.main",
+        "native_id": "nat-01"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route_table",
+        "address": "aws_route_table.public",
+        "native_id": "rtb-01"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_lambda_function",
+        "address": "aws_lambda_function.resizer",
+        "native_id": "resizer"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_iam_role",
+        "address": "aws_iam_role.app",
+        "native_id": "app-role"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_db_instance",
+        "address": "aws_db_instance.legacy",
+        "native_id": "db-LEGACY"
+      },
+      "reason": "engine 'mysql' is not translated",
+      "hint_key": "aws_db_instance:mysql"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_db_subnet_group",
+        "address": "aws_db_subnet_group.main",
+        "native_id": "main"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_acm_certificate",
+        "address": "aws_acm_certificate.cdn",
+        "native_id": "arn:aws:acm:us-east-1:123456789012:certificate/cccc-3333"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_zone",
+        "address": "aws_route53_zone.corp",
+        "native_id": "Z0PRIVATE2"
+      },
+      "reason": "private hosted zone with 2 record(s): db.corp.internal (A), cache.corp.internal (A)",
+      "hint_key": "aws_route53_zone:private"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_route53_health_check",
+        "address": "aws_route53_health_check.status",
+        "native_id": "hc-1"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_fargate_profile",
+        "address": "aws_eks_fargate_profile.jobs",
+        "native_id": "platform:jobs"
+      },
+      "reason": "Fargate profile 'jobs' of cluster platform for namespace(s) jobs, kube-system",
+      "hint_key": "aws_eks_fargate_profile"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_addon",
+        "address": "aws_eks_addon.vpc_cni",
+        "native_id": "platform:vpc-cni"
+      },
+      "reason": "add-on vpc-cni v1.18.1-eksbuild.1 of cluster platform",
+      "hint_key": "aws_eks_addon:vpc-cni"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_addon",
+        "address": "aws_eks_addon.coredns",
+        "native_id": "platform:coredns"
+      },
+      "reason": "add-on coredns v1.11.1-eksbuild.9 of cluster platform",
+      "hint_key": "aws_eks_addon:coredns"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_addon",
+        "address": "aws_eks_addon.ebs_csi",
+        "native_id": "platform:aws-ebs-csi-driver"
+      },
+      "reason": "add-on aws-ebs-csi-driver v1.30.0-eksbuild.1 of cluster platform",
+      "hint_key": "aws_eks_addon:aws-ebs-csi-driver"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_addon",
+        "address": "aws_eks_addon.cloudwatch",
+        "native_id": "platform:amazon-cloudwatch-observability"
+      },
+      "reason": "add-on amazon-cloudwatch-observability v2.1.0-eksbuild.1 of cluster platform",
+      "hint_key": "aws_eks_addon:amazon-cloudwatch-observability"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_access_entry",
+        "address": "aws_eks_access_entry.admins",
+        "native_id": "platform:admins"
+      },
+      "reason": "access entry for platform-admins of cluster platform",
+      "hint_key": "aws_eks_access_entry"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_eks_access_policy_association",
+        "address": "aws_eks_access_policy_association.admins",
+        "native_id": "platform:admins:admin"
+      },
+      "reason": "access policy AmazonEKSClusterAdminPolicy for platform-admins of cluster platform",
+      "hint_key": "aws_eks_access_policy_association"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_iam_openid_connect_provider",
+        "address": "aws_iam_openid_connect_provider.eks",
+        "native_id": "arn:aws:iam::123456789012:oidc-provider/oidc.eks.eu-central-1.amazonaws.com/id/ABCDEF0123456789"
+      },
+      "reason": "OIDC provider of cluster platform, used for IAM roles for service accounts",
+      "hint_key": "aws_iam_openid_connect_provider"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "kubernetes_namespace",
+        "address": "kubernetes_namespace.apps",
+        "native_id": "apps"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "helm_release",
+        "address": "helm_release.ingress",
+        "native_id": "ingress"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_wafv2_ip_set",
+        "address": "aws_wafv2_ip_set.office",
+        "native_id": "ip2"
+      },
+      "reason": "no translated web ACL rule uses it",
+      "hint_key": "aws_wafv2_ip_set"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_wafv2_ip_set",
+        "address": "aws_wafv2_ip_set.unused",
+        "native_id": "ip3"
+      },
+      "reason": "no translated web ACL rule uses it",
+      "hint_key": "aws_wafv2_ip_set"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_wafv2_web_acl",
+        "address": "aws_wafv2_web_acl.edge",
+        "native_id": "w2"
+      },
+      "reason": "web ACL with scope CLOUDFRONT",
+      "hint_key": "aws_wafv2_web_acl:cloudfront"
+    },
+    {
+      "source": {
+        "provider": "aws",
+        "type": "aws_elasticache_replication_group",
+        "address": "module.cache.aws_elasticache_replication_group.redis",
+        "native_id": "cache-redis"
+      },
+      "reason": "no translator for this resource type yet",
+      "hint_key": null
+    }
+  ],
+  "ignored_data_sources": 1,
+  "scan": null
+}
